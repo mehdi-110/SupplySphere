@@ -1,0 +1,29 @@
+<!-- SupplySphere logo, vector version of the generated logo.png.
+     The PNG original (blue/teal sphere of supply boxes and paper stacks
+     with the SupplySphere wordmark) is in the project workspace as
+     client/public/logo.png and should be added to the repository with
+     a Git client, because the GitHub connector used for this step only
+     accepts UTF-8 text files and cannot upload binary PNG files.
+     This SVG is the same design, redrawn as vectors, and is what the
+     header and favicon use. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="SupplySphere logo">
+  <circle cx="100" cy="88" r="62" fill="#0b5fa5"/>
+  <g fill="#0e9aa7">
+    <rect x="62" y="52" width="52" height="36" rx="3"/>
+    <rect x="118" y="66" width="42" height="30" rx="3"/>
+    <rect x="58" y="94" width="46" height="34" rx="3"/>
+  </g>
+  <g fill="#7fc4d6">
+    <rect x="110" y="98" width="52" height="8" rx="2"/>
+    <rect x="110" y="110" width="52" height="8" rx="2"/>
+    <rect x="110" y="122" width="52" height="8" rx="2"/>
+    <rect x="66" y="132" width="48" height="8" rx="2"/>
+    <rect x="66" y="143" width="48" height="8" rx="2"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="84" y="52" width="8" height="36"/>
+    <rect x="136" y="66" width="6" height="30"/>
+    <rect x="76" y="94" width="7" height="34"/>
+  </g>
+  <text x="100" y="180" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#084a82">SupplySphere</text>
+</svg>

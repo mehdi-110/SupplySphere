@@ -1,0 +1,104 @@
+// Auth state for the buyer site: the logged-in user, their JWT and
+// their approval status. Registration always creates a buyer whose
+// account is "pending" until a supplier approves it; wholesale prices
+// and ordering stay locked until status is "approved".
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import api, { apiErrorMessage } from "../api/client";
+
+const AuthContext = createContext(null);
+
+const TOKEN_KEY = "supplysphere_token";
+const USER_KEY = "supplysphere_user";
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => {
+    try {
+      const raw = localStorage.getItem(USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(true);
+
+  const saveSession = useCallback((nextUser, token) => {
+    setUser(nextUser);
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    }
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+  }, []);
+
+  const clearSession = useCallback(() => {
+    setUser(null);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  }, []);
+
+  // On load, validate the stored token against GET /api/auth/me.
+  useEffect(() => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    api
+      .get("/auth/me")
+      .then((res) => setUser(res.data.user))
+      .catch(() => clearSession())
+      .finally(() => setLoading(false));
+
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener("supplysphere:unauthorized", onUnauthorized);
+    return () =>
+      window.removeEventListener("supplysphere:unauthorized", onUnauthorized);
+  }, [clearSession]);
+
+  async function login(email, password) {
+    try {
+      const res = await api.post("/auth/login", { email, password });
+      saveSession(res.data.user, res.data.token);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: apiErrorMessage(err, "Login failed") };
+    }
+  }
+
+  async function register(form) {
+    try {
+      const res = await api.post("/auth/register", form);
+      // The API returns a token for the new account, but the account
+      // is pending approval, so the buyer cannot order yet.
+      saveSession(res.data.user, res.data.token);
+      return { ok: true, message: res.data.message };
+    } catch (err) {
+      return { ok: false, error: apiErrorMessage(err, "Registration failed") };
+    }
+  }
+
+  function logout() {
+    clearSession();
+  }
+
+  const value = {
+    user,
+    loading,
+    isLoggedIn: Boolean(user),
+    isApprovedBuyer:
+      Boolean(user) && user.role === "buyer" && user.status === "approved",
+    isSupplier: Boolean(user) && user.role === "supplier",
+    login,
+    register,
+    logout,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+  return ctx;
+}

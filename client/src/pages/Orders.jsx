@@ -1,0 +1,209 @@
+// Orders page: the buyer's own orders from GET /api/orders/mine, an
+// order detail with the Live Order Tracking Timeline, and the
+// repeat-order flow. Repeating copies a past order and re-prices it at
+// current prices; the buyer can change quantities first — for example
+// more exercise-book packs — and the server re-checks stock and MOQ.
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import api, { apiErrorMessage } from "../api/client";
+import OrderTimeline from "../components/OrderTimeline";
+import { formatMoney } from "../utils/money";
+
+function orderTitle(order) {
+  return `Order ${String(order._id).slice(-6).toUpperCase()}`;
+}
+
+function productName(item) {
+  if (item.product && typeof item.product === "object") {
+    return item.product.name;
+  }
+  return "Product";
+}
+
+function productId(item) {
+  if (item.product && typeof item.product === "object") {
+    return item.product._id;
+  }
+  return item.product;
+}
+
+export default function Orders() {
+  const { id } = useParams();
+  const [orders, setOrders] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [repeatQty, setRepeatQty] = useState({});
+  const [repeatError, setRepeatError] = useState("");
+  const [repeatBusy, setRepeatBusy] = useState(false);
+  const [repeatedId, setRepeatedId] = useState(null);
+
+  const loadOrders = useCallback(() => {
+    setLoading(true);
+    api
+      .get("/orders/mine")
+      .then((res) => setOrders(res.data))
+      .catch((err) =>
+        setError(apiErrorMessage(err, "Failed to load orders"))
+      )
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  // When the URL carries an order id, load that order's detail.
+  useEffect(() => {
+    if (!id) {
+      setSelected(null);
+      return;
+    }
+    setError("");
+    api
+      .get(`/orders/${id}`)
+      .then((res) => {
+        setSelected(res.data);
+        const initial = {};
+        res.data.items.forEach((item) => {
+          initial[productId(item)] = item.qtyPacks;
+        });
+        setRepeatQty(initial);
+        setRepeatedId(null);
+      })
+      .catch((err) => setError(apiErrorMessage(err, "Failed to load order")));
+  }, [id]);
+
+  async function handleRepeat() {
+    if (!selected) return;
+    setRepeatError("");
+    setRepeatBusy(true);
+    try {
+      const res = await api.post(`/orders/${selected._id}/repeat`, {
+        items: selected.items.map((item) => ({
+          product: productId(item),
+          qtyPacks: Number(repeatQty[productId(item)] ?? item.qtyPacks),
+        })),
+      });
+      setRepeatedId(res.data._id);
+      loadOrders();
+    } catch (err) {
+      setRepeatError(apiErrorMessage(err, "Could not repeat this order"));
+    } finally {
+      setRepeatBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <h1>My orders</h1>
+      {loading && <p>Loading orders...</p>}
+      {error && <p className="error">{error}</p>}
+
+      {!loading && !error && orders.length === 0 && (
+        <p>
+          You have no orders yet. <Link to="/catalogue">Browse the catalogue</Link>.
+        </p>
+      )}
+
+      <div className="orders-layout">
+        <ul className="order-list">
+          {orders.map((order) => (
+            <li key={order._id}>
+              <Link
+                to={`/orders/${order._id}`}
+                className={selected && selected._id === order._id ? "active" : ""}
+              >
+                <strong>{orderTitle(order)}</strong>
+                <span>
+                  {order.status} - {formatMoney(order.total)}
+                </span>
+                <span className="muted">
+                  {new Date(order.createdAt).toLocaleDateString()}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        {selected && (
+          <article className="order-detail">
+            <h2>{orderTitle(selected)}</h2>
+            <p>
+              Status: <strong>{selected.status}</strong> - payment:{" "}
+              <strong>{selected.paymentStatus}</strong>
+            </p>
+            <OrderTimeline status={selected.status} />
+
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Packs</th>
+                  <th>Price per pack</th>
+                  <th>Line total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {selected.items.map((item, index) => (
+                  <tr key={index}>
+                    <td>{productName(item)}</td>
+                    <td>{item.qtyPacks}</td>
+                    <td>{formatMoney(item.pricePerPack)}</td>
+                    <td>{formatMoney(item.lineTotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>Subtotal: {formatMoney(selected.subtotal)}</p>
+            <p>Bulk discount: -{formatMoney(selected.bulkDiscount)}</p>
+            <p>
+              <strong>Total: {formatMoney(selected.total)}</strong>
+            </p>
+            {selected.shippingAddress && (
+              <p>Ship to: {selected.shippingAddress}</p>
+            )}
+
+            <h3>Repeat this order</h3>
+            <p>
+              Copy this order at current prices. Change any quantity first
+              — for example, more exercise-book packs — and the server
+              checks stock and minimum quantities again.
+            </p>
+            {selected.items.map((item) => (
+              <label key={productId(item)} className="repeat-line">
+                {productName(item)}
+                <input
+                  type="number"
+                  min={1}
+                  value={repeatQty[productId(item)] ?? item.qtyPacks}
+                  onChange={(e) =>
+                    setRepeatQty((prev) => ({
+                      ...prev,
+                      [productId(item)]: Number(e.target.value),
+                    }))
+                  }
+                />
+              </label>
+            ))}
+            {repeatError && <p className="error">{repeatError}</p>}
+            <button
+              className="button"
+              type="button"
+              disabled={repeatBusy || selected.status === "cancelled"}
+              onClick={handleRepeat}
+            >
+              {repeatBusy ? "Repeating..." : "Repeat this order"}
+            </button>
+            {repeatedId && (
+              <p className="notice">
+                New order created.{" "}
+                <Link to={`/orders/${repeatedId}`}>View the new order</Link>.
+              </p>
+            )}
+          </article>
+        )}
+      </div>
+    </div>
+  );
+}
