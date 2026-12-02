@@ -8,7 +8,7 @@
 // opens the real Chatwoot widget (loaded in client/index.html), which
 // is the live-chat channel to supplier staff:
 // same chatbot brain, no paid plan needed.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bot, Headphones, MessageCircle, Send, X } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 
@@ -25,8 +25,30 @@ export default function ChatWidget() {
   const [handover, setHandover] = useState(false);
   const [error, setError] = useState("");
 
+  // The Chatwoot launcher bubble must stay hidden: the custom button is
+  // the only chat button on the page. The SDK reads hideMessageBubble
+  // from window.chatwootSettings (set in index.html before the SDK
+  // loads); hide it again here as soon as the widget is ready, so the
+  // bubble can never sit on top of this button on a phone.
+  useEffect(() => {
+    function hideBubble() {
+      if (
+        window.$chatwoot &&
+        typeof window.$chatwoot.toggleBubbleVisibility === "function"
+      ) {
+        window.$chatwoot.toggleBubbleVisibility("hide");
+      }
+    }
+    window.addEventListener("chatwoot:ready", hideBubble);
+    hideBubble();
+    return () => window.removeEventListener("chatwoot:ready", hideBubble);
+  }, []);
+
   function openChatwoot() {
     if (window.$chatwoot) {
+      if (typeof window.$chatwoot.toggleBubbleVisibility === "function") {
+        window.$chatwoot.toggleBubbleVisibility("hide");
+      }
       window.$chatwoot.toggle("open");
     } else {
       window.open("https://chat.140.245.226.173.nip.io", "_blank", "noopener");
@@ -109,11 +131,14 @@ export default function ChatWidget() {
       >
         {open ? (
           <>
-            <X size={18} /> Close chat
+            <X size={18} /> <span className="chat-toggle-label">Close chat</span>
           </>
         ) : (
           <>
-            <MessageCircle size={18} /> Need help? Chat with us
+            <MessageCircle size={18} />
+            <span className="chat-toggle-label">
+              Need help?<span className="chat-toggle-extra"> Chat with us</span>
+            </span>
           </>
         )}
       </button>

@@ -8,7 +8,7 @@
 // /supplier/analytics, /supplier/scan. All supplier routes need a
 // logged-in supplier; the server enforces the same rule on every
 // /api/admin route.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   Clock,
@@ -48,12 +48,33 @@ function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef(null);
   const cartCount = items.reduce((sum, line) => sum + line.qtyPacks, 0);
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
+
+  // Close the mobile menu on Escape, or on a tap outside the header,
+  // so the panel can never stay stuck open on a phone.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKeyDown(event) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    function onPointerDown(event) {
+      if (headerRef.current && !headerRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [menuOpen]);
 
   function handleLogout() {
     setMenuOpen(false);
@@ -96,11 +117,11 @@ function Header() {
     isActive ? "nav-link nav-active" : "nav-link";
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <div className="header-bar">
         <Link className="brand" to="/" onClick={() => setMenuOpen(false)}>
           <img src="/logo.svg" alt="SupplySphere logo" className="brand-logo" />
-          <span>SupplySphere</span>
+          <span className="brand-name">SupplySphere</span>
         </Link>
         <div className="header-mobile-actions">
           <Link

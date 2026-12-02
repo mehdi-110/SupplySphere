@@ -59,7 +59,18 @@
     <script type="module" src="/src/main.jsx"></script>
     <!-- Chatwoot live chat (Step 11, self-hosted). The SDK bubble is
          hidden: the custom ChatWidget stays the first responder and
-         opens Chatwoot only on human handover ("Talk to a supplier"). -->
+         opens Chatwoot only on human handover ("Talk to a supplier").
+         hideMessageBubble must be set on window.chatwootSettings BEFORE
+         the SDK loads: passing it to chatwootSDK.run() is ignored, and
+         the launcher bubble then renders on top of the custom chat
+         button on mobile. -->
+    <script>
+      window.chatwootSettings = {
+        hideMessageBubble: true,
+        position: "right",
+        locale: "en",
+      };
+    </script>
     <script>
       (function (d, t) {
         var BASE_URL = "https://chat.140.245.226.173.nip.io";

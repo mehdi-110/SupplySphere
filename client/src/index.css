@@ -2452,3 +2452,110 @@ img {
     min-height: 44px;
   }
 }
+
+/* ---------- Step 14: mobile header overlap + chat cutoff fixes ---------- */
+/* Header: the brand must shrink instead of colliding with the hamburger.
+   The wordmark truncates with an ellipsis; the logo and the hamburger
+   button never shrink, so on a 360px phone the bar is logo + hamburger
+   only, with nothing overlapping. */
+.header-bar {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.brand {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.brand-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-logo {
+  flex: 0 0 auto;
+}
+
+.header-mobile-actions {
+  flex: 0 0 auto;
+}
+
+/* Chat toggle: never wider than the screen, safe-area aware. On phones
+   the label shortens to "Need help?" so the button always fits fully
+   inside a 360px viewport and never runs under the footer. */
+.chat-widget {
+  max-width: calc(100vw - 1.5rem);
+}
+
+.chat-toggle {
+  max-width: calc(100vw - 1.5rem);
+  overflow: hidden;
+}
+
+.chat-toggle .chat-toggle-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .chat-widget {
+    right: calc(0.75rem + env(safe-area-inset-right, 0px));
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .chat-toggle {
+    padding: 0.75rem 1rem;
+    font-size: 0.92rem;
+  }
+
+  .chat-toggle-extra {
+    display: none;
+  }
+
+  /* Footer bottom bar: the copyright takes its own full-width line so
+     it is never squeezed or cut off next to the legal links. */
+  .footer-bottom-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  .footer-bottom-inner > span:first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-bar {
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+  }
+
+  .brand {
+    font-size: 1.1rem;
+    gap: 0.5rem;
+  }
+
+  .brand-logo {
+    height: 32px;
+    width: 32px;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand {
+    font-size: 1rem;
+  }
+
+  .brand-logo {
+    height: 30px;
+    width: 30px;
+  }
+}
