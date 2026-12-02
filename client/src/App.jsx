@@ -29,6 +29,7 @@ import Home from "./pages/Home";
 import Catalogue from "./pages/Catalogue";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
 import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
 import Invoices from "./pages/Invoices";
@@ -281,6 +282,7 @@ export default function App() {
             <Route path="/catalogue" element={<Catalogue />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route
               path="/checkout"
               element={

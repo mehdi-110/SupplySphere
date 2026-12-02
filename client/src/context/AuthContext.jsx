@@ -76,6 +76,66 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Google Sign-In: send the Google ID token to the server, which
+  // verifies it with Google. `extra` carries businessName and
+  // businessType when a new business account must be created; the
+  // server answers with code NEEDS_BUSINESS_DETAILS when they are
+  // missing, and the page then collects them and retries.
+  async function googleLogin(idToken, extra) {
+    try {
+      const res = await api.post("/auth/google", {
+        idToken,
+        ...(extra || {}),
+      });
+      saveSession(res.data.user, res.data.token);
+      return { ok: true, message: res.data.message, user: res.data.user };
+    } catch (err) {
+      const code =
+        err && err.response && err.response.data
+          ? err.response.data.code
+          : undefined;
+      return {
+        ok: false,
+        error: apiErrorMessage(err, "Google sign-in failed"),
+        code,
+      };
+    }
+  }
+
+  async function sendOtp(email, purpose) {
+    try {
+      const res = await api.post("/auth/send-otp", { email, purpose });
+      return { ok: true, message: res.data.message };
+    } catch (err) {
+      return { ok: false, error: apiErrorMessage(err, "Failed to send code") };
+    }
+  }
+
+  async function verifyOtp(email, code, purpose) {
+    try {
+      const res = await api.post("/auth/verify-otp", { email, code, purpose });
+      return { ok: true, message: res.data.message };
+    } catch (err) {
+      return { ok: false, error: apiErrorMessage(err, "Failed to verify code") };
+    }
+  }
+
+  async function resetPassword(email, code, newPassword) {
+    try {
+      const res = await api.post("/auth/reset-password", {
+        email,
+        code,
+        newPassword,
+      });
+      return { ok: true, message: res.data.message };
+    } catch (err) {
+      return {
+        ok: false,
+        error: apiErrorMessage(err, "Failed to reset password"),
+      };
+    }
+  }
+
   function logout() {
     clearSession();
   }
@@ -89,6 +149,10 @@ export function AuthProvider({ children }) {
     isSupplier: Boolean(user) && user.role === "supplier",
     login,
     register,
+    googleLogin,
+    sendOtp,
+    verifyOtp,
+    resetPassword,
     logout,
   };
 
