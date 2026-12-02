@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Environment variables (never commit real secrets)
+.env
+.env.local
+.env.*.local
+client/.env
+server/.env
+
+# Build output
+dist/
+build/
+client/dist/
+client/build/
+server/dist/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# WhatsApp session data (whatsapp-web.js)
+.wwebjs_auth/
+.wwebjs_cache/
+server/.wwebjs_auth/
+server/.wwebjs_cache/
+
+# Ollama / local AI data
+ollama-data/
+
+# Docker volumes
+data/
