@@ -37,6 +37,7 @@ import InvoicesAdmin from "./pages/supplier/InvoicesAdmin";
 import Analytics from "./pages/supplier/Analytics";
 import Scan from "./pages/supplier/Scan";
 import ChatWidget from "./components/ChatWidget";
+import Footer from "./components/Footer";
 
 function Header() {
   const { user, isLoggedIn, logout } = useAuth();
@@ -292,9 +293,7 @@ export default function App() {
           </Routes>
         </main>
         <ChatWidget />
-        <footer className="site-footer">
-          <p>SupplySphere — Wholesale stationery, in bulk.</p>
-        </footer>
+        <Footer />
       </CartProvider>
     </AuthProvider>
   );

@@ -1816,3 +1816,255 @@ form textarea:focus {
     font-size: 0.78rem;
   }
 }
+
+/* ---------- premium footer (Step 10) ---------- */
+/* Deep navy with a gold top border, matching the header's premium
+   look. The earlier one-line .site-footer rule above is overridden
+   here — same specificity, later in the file. */
+.site-footer {
+  background: var(--navy);
+  color: #dbe4f0;
+  border-top: 3px solid var(--gold);
+  padding: 0;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.site-footer a {
+  color: #dbe4f0;
+}
+
+.site-footer a:hover {
+  color: #fbbf24;
+}
+
+.footer-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 2rem;
+}
+
+.footer-newsletter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.footer-newsletter h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.footer-newsletter p {
+  margin: 0;
+  color: #b9c6dc;
+}
+
+.footer-newsletter-form {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.footer-newsletter-form input {
+  min-width: 240px;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.footer-newsletter-form input::placeholder {
+  color: #93a5c4;
+}
+
+.footer-newsletter-form input:focus {
+  outline: none;
+  border-color: #fbbf24;
+}
+
+.footer-subscribed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #fde68a;
+  font-weight: 700;
+  margin: 0;
+}
+
+.footer-subscribed svg {
+  color: #fbbf24;
+}
+
+.footer-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2rem;
+  padding: 1.4rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.footer-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #fff;
+}
+
+.footer-trust-item svg {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 2rem;
+  padding-top: 2rem;
+}
+
+.footer-col h3 {
+  margin: 0 0 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+.footer-col a {
+  display: block;
+  padding: 0.28rem 0;
+  transition: color 0.15s ease;
+}
+
+.footer-col p {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.55rem 0;
+  color: #dbe4f0;
+}
+
+.footer-col p svg {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.footer-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff !important;
+}
+
+.footer-brand-link:hover {
+  color: #fff !important;
+}
+
+.footer-brand p {
+  margin: 0.8rem 0 1.1rem;
+  color: #b9c6dc;
+}
+
+.footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.footer-socials a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #dbe4f0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.footer-socials a:hover {
+  border-color: #fbbf24;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.footer-bottom {
+  background: var(--navy-dark);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer-bottom-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: #93a5c4;
+}
+
+.footer-legal {
+  display: inline-flex;
+  gap: 1.4rem;
+}
+
+.footer-legal a {
+  color: #b9c6dc;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 1.6rem;
+  }
+
+  .footer-newsletter-form {
+    width: 100%;
+  }
+
+  .footer-newsletter-form input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .footer-bottom-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
