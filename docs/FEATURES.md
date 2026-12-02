@@ -8,6 +8,8 @@
 - Supplier approves the account before the buyer can order
 - Wholesale prices are visible only after approval
 - Login with email and password, JWT-based sessions
+- Google Sign-In ("Continue with Google") — ID token verified server-side; new Google accounts are pending approval, never auto-approved (Step 15, see docs/GOOGLE_AUTH.md)
+- Email OTP verification for signup and password reset — 6-digit code, 10-minute expiry, 5 attempts, 1 code per minute, hashed in the database; forgot-password page at /forgot-password (Step 15, see docs/AUTH.md)
 
 ### Catalogue
 

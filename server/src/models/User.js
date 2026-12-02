@@ -30,10 +30,30 @@ const userSchema = new mongoose.Schema(
     },
     // Hashed with bcryptjs in routes/auth.js. Never store a plain password.
     // select: false keeps it out of query results unless explicitly asked for.
+    // Nullable: Google-only accounts have no password until the owner
+    // sets one via the forgot-password (email OTP) flow. Password login
+    // rejects accounts with a null passwordHash — see routes/auth.js.
     passwordHash: {
       type: String,
-      required: [true, "Password hash is required"],
+      default: null,
       select: false,
+    },
+    // Google account id (the "sub" claim of the verified Google ID
+    // token). Set only for accounts created or linked via Google
+    // Sign-In. Never trust a client-sent Google id — it comes from the
+    // token Google signed, verified server-side in routes/auth.js.
+    googleId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    // True when the email address has been proven to belong to the
+    // owner: via a verified Google ID token (email_verified) or via a
+    // verified email OTP. Password-only accounts created before Step 15
+    // have this false; it does not block login or approval.
+    emailVerified: {
+      type: Boolean,
+      default: false,
     },
     phone: {
       type: String,

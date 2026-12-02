@@ -9,7 +9,7 @@ MERN: MongoDB, Express.js, React, Node.js.
 | Frontend | React (Vite) | Buyer and supplier screens |
 | Backend | Node.js + Express.js | REST API, auth and permissions |
 | Database | MongoDB + Mongoose | Accounts, products, prices, orders |
-| Auth | JWT + bcrypt | Roles: buyer, supplier |
+| Auth | JWT + bcrypt, Google Sign-In, email OTP | Roles: buyer, supplier; see docs/AUTH.md and docs/GOOGLE_AUTH.md |
 | Support chat | Chatwoot, self-hosted on Docker | No paid plan or API key |
 | AI | Ollama, self-hosted | No paid AI API |
 | WhatsApp | whatsapp-web.js | Unofficial, free |
@@ -44,11 +44,20 @@ docker-compose.yml      # Local / VPS service skeleton
 Business buyers and supplier staff.
 
 - `name`, `businessName`, `businessType` (retailer, school, office),
-  `email` (unique), `passwordHash`, `phone`, `address`
+  `email` (unique), `passwordHash` (null for Google-only accounts),
+  `phone`, `address`
+- `googleId` (Google account id, Step 15), `emailVerified` (Step 15)
 - `role`: `buyer` or `supplier`
 - `status`: `pending`, `approved` or `rejected` — buyers can only see
   wholesale prices and order after `approved`
 - `createdAt`, `updatedAt`
+
+### otpcodes
+
+Email verification codes (Step 15). `email`, `purpose` (`signup` or
+`reset`), `codeHash` (SHA-256 of the 6-digit code — the plain code is
+never stored), `expiresAt` (10 minutes, TTL index), `attempts` (max 5),
+`verified`, `verifiedAt`.
 
 ### products
 
@@ -96,6 +105,10 @@ Business buyers and supplier staff.
 ```text
 POST   /api/auth/register     Register a business account
 POST   /api/auth/login        Login, returns JWT
+POST   /api/auth/google       Google Sign-In (ID token verified server-side)
+POST   /api/auth/send-otp     Email a 6-digit code (signup or reset)
+POST   /api/auth/verify-otp   Verify a 6-digit code
+POST   /api/auth/reset-password  Reset password after a verified OTP
 GET    /api/products          List catalogue (wholesale prices after approval)
 GET    /api/products/:id      One product
 POST   /api/orders            Create an order (buyer, approved only)
