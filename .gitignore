@@ -39,3 +39,6 @@ ollama-data/
 
 # Docker volumes
 data/
+
+# Chatwoot admin credentials (VPS only, never commit)
+.admin-credentials

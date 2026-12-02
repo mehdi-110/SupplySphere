@@ -4,7 +4,9 @@
 // to POST /api/ai/chat (public, rate-limited); the reply comes with a
 // source ("rule", "ollama" or "handover"). When the assistant hands
 // over, a "Talk to a supplier" button appears. This is the custom
-// chat widget alternative to the Chatwoot widget (see docs/AI.md):
+// chat widget first responder (see docs/AI.md). On human handover it
+// opens the real Chatwoot widget (loaded in client/index.html), which
+// is the live-chat channel to supplier staff:
 // same chatbot brain, no paid plan needed.
 import { useState } from "react";
 import { Bot, Headphones, MessageCircle, Send, X } from "lucide-react";
@@ -22,6 +24,14 @@ export default function ChatWidget() {
   const [busy, setBusy] = useState(false);
   const [handover, setHandover] = useState(false);
   const [error, setError] = useState("");
+
+  function openChatwoot() {
+    if (window.$chatwoot) {
+      window.$chatwoot.toggle("open");
+    } else {
+      window.open("https://chat.140.245.226.173.nip.io", "_blank", "noopener");
+    }
+  }
 
   async function sendMessage(event) {
     event.preventDefault();
@@ -74,6 +84,9 @@ export default function ChatWidget() {
           {handover && (
             <p className="notice">
               <Headphones size={18} /> A supplier will follow up here.
+              <button type="button" className="button" onClick={openChatwoot}>
+                Talk to a supplier
+              </button>
             </p>
           )}
           <form className="chat-form" onSubmit={sendMessage}>

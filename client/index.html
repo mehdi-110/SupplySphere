@@ -57,5 +57,24 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <!-- Chatwoot live chat (Step 11, self-hosted). The SDK bubble is
+         hidden: the custom ChatWidget stays the first responder and
+         opens Chatwoot only on human handover ("Talk to a supplier"). -->
+    <script>
+      (function (d, t) {
+        var BASE_URL = "https://chat.140.245.226.173.nip.io";
+        var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
+        g.src = BASE_URL + "/packs/js/sdk.js";
+        g.async = true;
+        s.parentNode.insertBefore(g, s);
+        g.onload = function () {
+          window.chatwootSDK.run({
+            websiteToken: "hzBa3LRbHjJcPmsCXV2DAiWh",
+            baseUrl: BASE_URL,
+            hideMessageBubble: true
+          });
+        };
+      })(document, "script");
+    </script>
   </body>
 </html>

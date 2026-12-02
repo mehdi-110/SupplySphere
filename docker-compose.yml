@@ -9,7 +9,8 @@
 #   Backend  5000
 #   Frontend 5173 (vite preview of the built app)
 #   Ollama   11434 (internal only)
-# Chatwoot is not started here yet - see docs/AI.md (Step 7).
+# Chatwoot runs in its own compose stack in chatwoot/ (Step 11) -
+# see chatwoot/docker-compose.chatwoot.yml and docs/AI.md.
 
 services:
   mongo:

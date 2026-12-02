@@ -132,9 +132,11 @@ barcode field yet, so a scanned code is a product ID.
 - **Ollama** runs as its own container on the VPS. The backend calls
   the local Ollama HTTP API for chatbot replies and product
   recommendations. No external AI API key is needed.
-- **Chatwoot** runs as its own Docker service. The React site embeds the
-  Chatwoot widget. The backend connects Chatwoot to Ollama for
-  auto-replies, with human handover to supplier staff.
+- **Chatwoot** runs as its own Docker Compose stack (`chatwoot/`),
+  self-hosted, free Community Edition. The React site loads the
+  Chatwoot widget (bubble hidden); the custom chat widget answers
+  first (Ollama) and hands over to the Chatwoot inbox, where supplier
+  staff reply as humans. See `docs/AI.md`.
 - **whatsapp-web.js** runs as a small Node service. It sends order
   confirmation, dispatch and delivery messages. It logs in by scanning a
   QR code once, from a separate test number.
@@ -159,8 +161,9 @@ See `docs/AI.md` and `docs/WHATSAPP.md`.
 - Nginx reverse proxy: `ss.labthrust.com` -> frontend on one port and
   `/api` -> backend on another port (see `nginx/ss.labthrust.com.conf`)
 - HTTPS: Let's Encrypt via Certbot, free
-- Services via Docker Compose: MongoDB, backend, frontend, Chatwoot,
-  Ollama (see `docker-compose.yml`)
+- Services via Docker Compose: MongoDB, backend, frontend, Ollama
+  (see `docker-compose.yml`); Chatwoot in its own compose file
+  (`chatwoot/docker-compose.chatwoot.yml`, Step 11)
 - Estimated disk use: roughly 6–10 GiB for the app, MongoDB, Chatwoot
   and a small Ollama model. Use a small Ollama model (for example a 3B
   model, about 2 GiB). Do not pull a 70B-class model on this disk.

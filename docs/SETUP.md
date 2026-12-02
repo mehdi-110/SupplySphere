@@ -32,7 +32,7 @@ Edit `server/.env` and set the values below. Do not commit the real
 | `JWT_EXPIRES_IN` | `7d` | Token lifetime |
 | `CLIENT_URL` | `http://localhost:5173` | Frontend origin for CORS |
 | `OLLAMA_URL` | `http://localhost:11434` | Local Ollama, optional for dev |
-| `CHATWOOT_URL` | `http://localhost:3000` | Local Chatwoot, optional for dev |
+| `CHATWOOT_URL` | `https://chat.140.245.226.173.nip.io` | Live Chatwoot URL, shown by `GET /api/ai/status` |
 
 ```bash
 npm install
@@ -78,14 +78,15 @@ Or use the `mongo` service in `docker-compose.yml`.
 docker compose up -d
 ```
 
-This starts MongoDB, the backend, the frontend, Chatwoot and Ollama
-as defined in `docker-compose.yml`. The file is a skeleton in Step 1;
-service images and health checks are added as the services are built.
+This starts MongoDB, the backend, the frontend and Ollama
+as defined in `docker-compose.yml`. Chatwoot runs separately;
+see section 6 and `chatwoot/README.md`.
 
 ## 6. Chatwoot and Ollama (optional for local dev)
 
-- Chatwoot: self-hosted on Docker. See the Chatwoot documentation for
-  its own environment variables. No paid plan or API key is used.
+- Chatwoot: self-hosted on Docker in its own compose stack
+  (`chatwoot/docker-compose.chatwoot.yml`, Step 11). No paid plan
+  or API key is used. See `chatwoot/README.md` and `docs/AI.md`.
 - Ollama: install Ollama, then pull a small model, for example:
 
 ```bash

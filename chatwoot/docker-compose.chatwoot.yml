@@ -1,0 +1,79 @@
+# SupplySphere - Chatwoot, self-hosted on Docker (Step 11)
+#
+# Official Chatwoot production stack (chatwoot/chatwoot CE image,
+# Postgres with pgvector, Redis, Rails web + Sidekiq worker), adapted
+# from the upstream docker-compose.production.yaml:
+#   - image pinned to chatwoot/chatwoot:v4.20.3-ce (Community Edition:
+#     MIT code only, fully free, no paid plan, no licence needed)
+#   - Postgres/Redis have NO host ports (internal network only)
+#   - Rails binds 127.0.0.1:3000 only; Nginx terminates TLS
+#   - separate project, volumes and network: the SupplySphere stack
+#     (supplysphere-client/server/mongo/ollama) is untouched
+#
+# Secrets live in .env next to this file on the VPS only (chmod 600,
+# gitignored). Never commit real secrets.
+#
+# Usage (from /opt/supplysphere/chatwoot):
+#   docker compose -f docker-compose.chatwoot.yml run --rm rails bundle exec rails db:chatwoot_prepare
+#   docker compose -f docker-compose.chatwoot.yml up -d
+#   docker compose -f docker-compose.chatwoot.yml logs -f rails
+
+x-chatwoot: &chatwoot
+  image: chatwoot/chatwoot:v4.20.3-ce
+  env_file: .env
+  volumes:
+    - chatwoot-storage:/app/storage
+  restart: unless-stopped
+
+services:
+  rails:
+    <<: *chatwoot
+    container_name: chatwoot-rails
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - NODE_ENV=production
+      - RAILS_ENV=production
+      - INSTALLATION_ENV=docker
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+
+  sidekiq:
+    <<: *chatwoot
+    container_name: chatwoot-sidekiq
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      - NODE_ENV=production
+      - RAILS_ENV=production
+      - INSTALLATION_ENV=docker
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: chatwoot-postgres
+    restart: unless-stopped
+    volumes:
+      - chatwoot-postgres-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=chatwoot
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+
+  redis:
+    image: redis:7-alpine
+    container_name: chatwoot-redis
+    restart: unless-stopped
+    command: ["sh", "-c", "redis-server --requirepass \"$REDIS_PASSWORD\""]
+    env_file: .env
+    volumes:
+      - chatwoot-redis-data:/data
+
+volumes:
+  chatwoot-storage:
+  chatwoot-postgres-data:
+  chatwoot-redis-data:

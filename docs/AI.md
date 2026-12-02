@@ -54,22 +54,44 @@ Asking for a human (`human`, `agent`, `supplier`, `real person`)
 always hands over: the reply says a supplier will follow up and the
 widget shows a "Talk to a supplier" button.
 
-## Chatwoot — customer support chat
+## Chatwoot — customer support chat (Step 11, live)
 
 Chatwoot is self-hosted on Docker. There is no paid Chatwoot plan
 and no paid API key. Sir's direction was: "Selfhost using docker,
-i did the same."
+i did the same." The stack is the official production setup
+(`chatwoot/chatwoot:v4.20.3-ce`, Community Edition, MIT code only)
+with its own Postgres (pgvector/pg16) and Redis (7-alpine), in its
+own compose file so the SupplySphere stack is untouched:
 
-The `docker-compose.yml` file has a commented Chatwoot service
-skeleton. Chatwoot needs its own Postgres and Redis services and a
-`SECRET_KEY_BASE`; see the Chatwoot Docker documentation for the
-full variable list before enabling it. Until then, the custom chat
-widget (`client/src/components/ChatWidget.jsx`) is the support chat:
-it calls `POST /api/ai/chat` and uses the same chatbot brain.
+- Compose file: `chatwoot/docker-compose.chatwoot.yml`
+- Secrets: `chatwoot/.env` on the VPS only (chmod 600, gitignored)
+- Containers: `chatwoot-rails` (127.0.0.1:3000), `chatwoot-sidekiq`,
+  `chatwoot-postgres`, `chatwoot-redis`
+- Admin account: `supplier@supplysphere.local` (administrator, Account 1;
+  password only on the VPS in `chatwoot/.admin-credentials`)
+- Website inbox: "SupplySphere Website" (inbox 1, website
+  `https://ss.labthrust.com`), widget token in `client/index.html`
+- Chatwoot URL: `https://chat.140.245.226.173.nip.io` (Nginx +
+  Let's Encrypt). Canonical URL `https://chat.ss.labthrust.com` is
+  ready in Nginx and needs only a Cloudflare A record
+  (`chat` -> `140.245.226.173`, DNS only) plus
+  `sudo certbot --nginx -d chat.ss.labthrust.com`; then change
+  `FRONTEND_URL` in `chatwoot/.env`, the widget `BASE_URL` and
+  `CHATWOOT_URL`, and restart the stack. See `chatwoot/README.md`.
 
-The backend does not call Chatwoot directly in this step. When
-Chatwoot is running, set `CHATWOOT_URL` in `server/.env` and embed
-its widget on the buyer site; the custom widget stays as the
+How the chat works: the custom chat widget
+(`client/src/components/ChatWidget.jsx`) is the first responder —
+it calls `POST /api/ai/chat` and uses the same chatbot brain
+(rule-based answers, then Ollama). When the assistant hands over,
+the widget shows a "Talk to a supplier" button that opens the real
+Chatwoot widget (`window.$chatwoot.toggle("open")`; the Chatwoot
+bubble itself is hidden with `hideMessageBubble`). The visitor's
+messages then land in the "SupplySphere Website" inbox, where the
+supplier replies as a human agent. `GET /api/ai/status` reports
+the live `chatwootUrl` from `CHATWOOT_URL`.
+
+The backend does not call Chatwoot directly; the widget talks to
+Chatwoot straight from the browser. The custom widget stays as the
 fallback for buyers without Chatwoot access.
 
 ## API
