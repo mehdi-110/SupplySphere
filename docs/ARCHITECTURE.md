@@ -54,28 +54,30 @@ Business buyers and supplier staff.
 - `name`, `category` (schoolbooks, exercise books, notebooks, writing
   materials, paper, filing, art materials), `description`
 - `packSize`, `pricePerPack`, `stock`, `moq` (minimum order quantity)
-- `active` (listed or hidden)
+- `isActive` (listed or hidden)
 - `createdAt`, `updatedAt`
 
 ### orders
 
 - `buyer` (reference to users), `items`: array of
-  `{ product, quantityInPacks, pricePerPack }`
-- `subtotal`, `discount`, `total`
+  `{ product, qtyPacks, pricePerPack, lineTotal }`
+- `subtotal`, `bulkDiscount`, `total`
 - `status`: `pending`, `confirmed`, `packed`, `shipped`,
-  `out_for_delivery`, `delivered`, `cancelled`
+  `delivered`, `cancelled`
+- `paymentStatus`: `unpaid`, `paid` or `partial`
+- `sourceOrder` (the order a repeat order was copied from, or null)
 - `shippingAddress`, `createdAt`, `updatedAt`
 
 ### invoices
 
 - `order` (reference to orders), `buyer`, `invoiceNumber` (unique),
-  `amount`, `status`: `unpaid`, `paid` or `overdue`
-- `issuedAt`, `paidAt`
+  `amount`, `status`: `issued`, `paid` or `overdue`
+- `issuedAt`, `dueAt`, `paidAt`
 
 ### payments
 
-- `invoice` (reference to invoices), `buyer`, `amount`, `method`,
-  `reference`, `recordedBy` (supplier), `recordedAt`
+- `order` and `invoice` (references), `buyer`, `amount`, `method`,
+  `reference`, `status`, `paidAt`, `recordedBy` (supplier), `recordedAt`
 
 ## Roles and permissions
 
@@ -108,6 +110,9 @@ GET    /api/admin/analytics   Sales analytics (supplier only)
 ```
 
 Exact routes and validation are defined in Step 2 with the models and auth.
+Implemented in Step 2: auth, products, orders (including repeat),
+invoices and payments routes; admin buyer-approval and analytics
+routes follow in a later step.
 
 ## AI and chat services
 
