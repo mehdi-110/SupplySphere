@@ -4,6 +4,15 @@
 // the server charges at checkout. Editing a quantity never goes below
 // the product MOQ or above its stock.
 import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  BadgePercent,
+  Package,
+  ShoppingBag,
+  ShoppingCart,
+  Trash,
+  TrendingUp,
+} from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { formatMoney } from "../utils/money";
 
@@ -13,11 +22,13 @@ export default function Cart({ showCheckoutLink = true }) {
   if (items.length === 0) {
     return (
       <div className="empty-state">
-        <span className="empty-emoji">🛒</span>
+        <span className="empty-icon">
+          <ShoppingCart size={30} />
+        </span>
         <h3>Your cart is empty</h3>
         <p>Add some packs first.</p>
         <Link className="button" to="/catalogue">
-          🛍️ Browse the catalogue
+          <ShoppingBag size={18} /> Browse the catalogue
         </Link>
       </div>
     );
@@ -29,7 +40,9 @@ export default function Cart({ showCheckoutLink = true }) {
         {items.map((line) => (
           <li className="cart-line" key={line.product._id}>
             <div>
-              <strong>📦 {line.product.name}</strong>
+              <strong className="cart-line-name">
+                <Package size={17} /> {line.product.name}
+              </strong>
               <p className="muted">
                 {formatMoney(line.product.pricePerPack)} per pack, pack of{" "}
                 {line.product.packSize}, MOQ {line.product.moq} packs
@@ -56,7 +69,7 @@ export default function Cart({ showCheckoutLink = true }) {
                 type="button"
                 onClick={() => removeFromCart(line.product._id)}
               >
-                ❌ Remove
+                <Trash size={15} /> Remove
               </button>
             </div>
           </li>
@@ -65,13 +78,15 @@ export default function Cart({ showCheckoutLink = true }) {
 
       {totals.discount > 0 && (
         <div className="savings-banner">
-          🎉 You saved {formatMoney(totals.discount)} with bulk discount!
+          <BadgePercent size={20} /> You saved {formatMoney(totals.discount)} with bulk discount!
         </div>
       )}
 
       <div className="cart-totals">
         <p>
-          <span>📦 Total packs</span>
+          <span>
+            <Package size={16} /> Total packs
+          </span>
           <span>{totals.totalPacks}</span>
         </p>
         <p>
@@ -80,13 +95,13 @@ export default function Cart({ showCheckoutLink = true }) {
         </p>
         <p>
           <span>
-            💰 Bulk discount ({Math.round(totals.rate * 100)}%)
+            <BadgePercent size={16} /> Bulk discount ({Math.round(totals.rate * 100)}%)
           </span>
           <span>-{formatMoney(totals.discount)}</span>
         </p>
         {totals.rate === 0 && totals.totalPacks > 0 && (
           <p className="muted">
-            ➕ Add {50 - totals.totalPacks} more packs for 5% off, or{" "}
+            <TrendingUp size={16} /> Add {50 - totals.totalPacks} more packs for 5% off, or{" "}
             {100 - totals.totalPacks} more for 10% off.
           </p>
         )}
@@ -98,7 +113,7 @@ export default function Cart({ showCheckoutLink = true }) {
 
       {showCheckoutLink && (
         <Link className="button" to="/checkout">
-          ✅ Go to checkout
+          Go to checkout <ArrowRight size={18} />
         </Link>
       )}
     </div>

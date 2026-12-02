@@ -2,6 +2,20 @@
 // Data comes from GET /api/admin/dashboard (supplier only).
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  TriangleAlert,
+  ArrowRight,
+  CircleCheck,
+  CircleDollarSign,
+  Clock,
+  LayoutDashboard,
+  LoaderCircle,
+  Package,
+  PackageSearch,
+  Receipt,
+  ScanLine,
+  Users,
+} from "lucide-react";
 import api, { apiErrorMessage } from "../../api/client";
 import { formatMoney } from "../../utils/money";
 
@@ -18,50 +32,84 @@ export default function SupplierDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p>⏳ Loading dashboard...</p>;
+  if (loading)
+    return (
+      <p className="loading-line">
+        <LoaderCircle size={18} className="spin" /> Loading dashboard...
+      </p>
+    );
   if (error) return <p className="error">{error}</p>;
   if (!data) return null;
+
+  const STATS = [
+    {
+      icon: Clock,
+      color: "#b45309",
+      value: data.pendingBuyers,
+      label: "Buyers waiting",
+      link: { to: "/supplier/buyers", label: "Review" },
+    },
+    {
+      icon: Users,
+      color: "#6d28d9",
+      value: data.totalBuyers,
+      label: "Total buyers",
+    },
+    {
+      icon: Package,
+      color: "#1d4ed8",
+      value: data.pendingOrders,
+      label: "Orders waiting",
+      link: { to: "/supplier/orders", label: "Process" },
+    },
+    {
+      icon: Receipt,
+      color: "#0d9488",
+      value: data.totalOrders,
+      label: "Total orders",
+    },
+    {
+      icon: CircleDollarSign,
+      color: "#15803d",
+      value: formatMoney(data.totalSales),
+      label: "Total sales",
+      link: { to: "/supplier/analytics", label: "Analytics" },
+    },
+  ];
 
   return (
     <div>
       <h1 className="page-title">
-        📊 <span className="grad-text">Supplier dashboard</span>
+        <LayoutDashboard size={26} /> Supplier dashboard
       </h1>
 
       <div className="stat-grid">
-        <div className="stat-card">
-          <span className="stat-emoji">⏳</span>
-          <strong>{data.pendingBuyers}</strong>
-          <span>Buyers waiting</span>
-          <Link to="/supplier/buyers">Review →</Link>
-        </div>
-        <div className="stat-card">
-          <span className="stat-emoji">🏢</span>
-          <strong>{data.totalBuyers}</strong>
-          <span>Total buyers</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-emoji">📦</span>
-          <strong>{data.pendingOrders}</strong>
-          <span>Orders waiting</span>
-          <Link to="/supplier/orders">Process →</Link>
-        </div>
-        <div className="stat-card">
-          <span className="stat-emoji">🧾</span>
-          <strong>{data.totalOrders}</strong>
-          <span>Total orders</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-emoji">💰</span>
-          <strong>{formatMoney(data.totalSales)}</strong>
-          <span>Total sales</span>
-          <Link to="/supplier/analytics">Analytics →</Link>
-        </div>
+        {STATS.map((stat) => (
+          <div className="stat-card" key={stat.label}>
+            <span
+              className="stat-icon"
+              style={{ backgroundColor: `${stat.color}14`, color: stat.color }}
+            >
+              <stat.icon size={22} />
+            </span>
+            <strong>{stat.value}</strong>
+            <span>{stat.label}</span>
+            {stat.link && (
+              <Link to={stat.link.to}>
+                {stat.link.label} <ArrowRight size={15} />
+              </Link>
+            )}
+          </div>
+        ))}
       </div>
 
-      <h2>⚠️ Low stock — 10 packs or fewer</h2>
+      <h2 className="section-heading">
+        <TriangleAlert size={22} /> Low stock — 10 packs or fewer
+      </h2>
       {data.lowStock.length === 0 ? (
-        <p>✅ All stocked up.</p>
+        <p>
+          <CircleCheck size={17} /> All stocked up.
+        </p>
       ) : (
         <table className="table">
           <thead>
@@ -86,16 +134,20 @@ export default function SupplierDashboard() {
       )}
       <p>
         <Link className="button" to="/supplier/products">
-          📦 Update stock &amp; prices
+          <Package size={18} /> Update stock &amp; prices
         </Link>{" "}
         <Link className="button button-secondary" to="/supplier/scan">
-          📷 Scan a product
+          <ScanLine size={18} /> Scan a product
         </Link>
       </p>
 
-      <h2>🕒 Recent orders</h2>
+      <h2 className="section-heading">
+        <Clock size={22} /> Recent orders
+      </h2>
       {data.recentOrders.length === 0 ? (
-        <p>📭 No orders yet.</p>
+        <p>
+          <PackageSearch size={17} /> No orders yet.
+        </p>
       ) : (
         <ul className="order-list">
           {data.recentOrders.map((order) => (

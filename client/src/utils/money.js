@@ -6,6 +6,17 @@
 //   total packs >= 50  ->  5% off the subtotal
 //   fewer than 50      ->  no discount
 
+import {
+  BookOpen,
+  FileText,
+  Folder,
+  Notebook,
+  NotebookPen,
+  Package,
+  Palette,
+  PenTool,
+} from "lucide-react";
+
 export function formatMoney(value) {
   const n = Number(value) || 0;
   return n.toLocaleString("en-US", {
@@ -44,60 +55,61 @@ export function categoryLabel(slug) {
 }
 
 // Visual identity per category: a real photo (Unsplash, verified live),
-// an emoji and a gradient. Used by product cards, category cards and
-// the image fallback, so a product always looks good — photo first,
-// gradient + emoji if the photo ever fails to load.
+// a Lucide icon and a solid accent colour. Used by product cards,
+// category cards and the image fallback, so a product always looks
+// good — photo first, icon on a solid tint if the photo ever fails
+// to load.
 const UNSPLASH = (id) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=80`;
 
 export const CATEGORY_META = {
   schoolbooks: {
-    emoji: "📚",
+    icon: BookOpen,
+    color: "#1d4ed8",
     image: UNSPLASH("photo-1497633762265-9d179a990aa6"),
-    gradient: "grad-blue",
   },
   "exercise-books": {
-    emoji: "📓",
+    icon: NotebookPen,
+    color: "#0d9488",
     image: UNSPLASH("photo-1517842645767-c639042777db"),
-    gradient: "grad-teal",
   },
   notebooks: {
-    emoji: "📒",
+    icon: Notebook,
+    color: "#6d28d9",
     image: UNSPLASH("photo-1476275466078-4007374efbbe"),
-    gradient: "grad-violet",
   },
   "writing-materials": {
-    emoji: "✏️",
+    icon: PenTool,
+    color: "#b45309",
     image: UNSPLASH("photo-1585336261022-680e295ce3fe"),
-    gradient: "grad-amber",
   },
   paper: {
-    emoji: "📄",
+    icon: FileText,
+    color: "#0284c7",
     image: UNSPLASH("photo-1586075010923-2dd4570fb338"),
-    gradient: "grad-sky",
   },
   filing: {
-    emoji: "🗂️",
+    icon: Folder,
+    color: "#15803d",
     image: UNSPLASH("photo-1454165804606-c3d57bc86b40"),
-    gradient: "grad-green",
   },
   "art-materials": {
-    emoji: "🎨",
+    icon: Palette,
+    color: "#be185d",
     image: UNSPLASH("photo-1513364776144-60967b0f800f"),
-    gradient: "grad-pink",
   },
 };
 
-export function categoryEmoji(slug) {
-  return (CATEGORY_META[slug] || {}).emoji || "📦";
+export function categoryIcon(slug) {
+  return (CATEGORY_META[slug] || {}).icon || Package;
+}
+
+export function categoryColor(slug) {
+  return (CATEGORY_META[slug] || {}).color || "#0b1e4b";
 }
 
 export function categoryImage(slug) {
   return (CATEGORY_META[slug] || {}).image || "";
-}
-
-export function categoryGradient(slug) {
-  return (CATEGORY_META[slug] || {}).gradient || "grad-blue";
 }
 
 // A product's own photo wins; otherwise its category photo.

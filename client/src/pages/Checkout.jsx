@@ -5,6 +5,7 @@
 // its message is shown and the cart is kept so the buyer can fix it.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Check, LoaderCircle, ShoppingBag } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -44,7 +45,9 @@ export default function Checkout() {
   if (items.length === 0) {
     return (
       <div>
-        <h1 className="page-title">✅ <span className="grad-text">Checkout</span></h1>
+        <h1 className="page-title">
+          <ShoppingBag size={26} /> Checkout
+        </h1>
         <Cart />
       </div>
     );
@@ -52,7 +55,9 @@ export default function Checkout() {
 
   return (
     <div>
-      <h1 className="page-title">✅ <span className="grad-text">Checkout</span></h1>
+      <h1 className="page-title">
+        <ShoppingBag size={26} /> Checkout
+      </h1>
       {error && <p className="error">{error}</p>}
       <Cart showCheckoutLink={false} />
       <form onSubmit={handleSubmit} className="checkout-form">
@@ -66,7 +71,15 @@ export default function Checkout() {
           />
         </label>
         <button className="button" type="submit" disabled={busy}>
-          {busy ? "⏳ Placing..." : "🚀 Place order"}
+          {busy ? (
+            <>
+              <LoaderCircle size={18} className="spin" /> Placing...
+            </>
+          ) : (
+            <>
+              <Check size={18} /> Place order
+            </>
+          )}
         </button>
       </form>
     </div>

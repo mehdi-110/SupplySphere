@@ -3,11 +3,12 @@
 // Uses the existing product routes: GET /api/products, POST /api/products,
 // PUT /api/products/:id and DELETE /api/products/:id (which hides it).
 import { useCallback, useEffect, useState } from "react";
+import { Image as ImageIcon, Lightbulb, LoaderCircle, Package } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/client";
 import {
   CATEGORIES,
-  categoryEmoji,
-  categoryGradient,
+  categoryColor,
+  categoryIcon,
   categoryLabel,
   formatMoney,
 } from "../../utils/money";
@@ -27,9 +28,14 @@ function ProductThumb({ product }) {
   const [failed, setFailed] = useState(false);
   const src = product.imageUrl || "";
   if (!src || failed) {
+    const Icon = categoryIcon(product.category);
+    const color = categoryColor(product.category);
     return (
-      <span className={`table-thumb-fallback ${categoryGradient(product.category)}`}>
-        {categoryEmoji(product.category)}
+      <span
+        className="table-thumb-fallback"
+        style={{ backgroundColor: `${color}14`, color }}
+      >
+        <Icon size={24} />
       </span>
     );
   }
@@ -134,10 +140,14 @@ export default function ProductsAdmin() {
   return (
     <div>
       <h1 className="page-title">
-        📦 <span className="grad-text">Products &amp; stock</span>
+        <Package size={26} /> Products &amp; stock
       </h1>
 
-      {loading && <p>⏳ Loading products...</p>}
+      {loading && (
+        <p className="loading-line">
+          <LoaderCircle size={18} className="spin" /> Loading products...
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
       {notice && <p className="notice">{notice}</p>}
 
@@ -155,14 +165,16 @@ export default function ProductsAdmin() {
             </tr>
           </thead>
           <tbody>
-            {products.map((product) => (
+            {products.map((product) => {
+              const CategoryIcon = categoryIcon(product.category);
+              return (
               <tr key={product._id}>
                 <td>
                   <ProductThumb product={product} />
                   <strong>{product.name}</strong>
                   <br />
-                  <span className="muted">
-                    {categoryEmoji(product.category)}{" "}
+                  <span className="muted product-category">
+                    <CategoryIcon size={13} />{" "}
                     {categoryLabel(product.category)}
                   </span>
                 </td>
@@ -240,7 +252,8 @@ export default function ProductsAdmin() {
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -279,7 +292,9 @@ export default function ProductsAdmin() {
           />
         </label>
         <label>
-          🖼️ Image URL
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <ImageIcon size={16} /> Image URL
+          </span>
           <input
             type="url"
             placeholder="https://images.unsplash.com/… (blank = category photo)"
@@ -343,7 +358,7 @@ export default function ProductsAdmin() {
           />
         </label>
         <p className="muted">
-          💡 Example: price {formatMoney(100)} / pack, stock 50, MOQ 5.
+          <Lightbulb size={15} /> Example: price {formatMoney(100)} / pack, stock 50, MOQ 5.
         </p>
         <button className="button" type="submit">
           Add product

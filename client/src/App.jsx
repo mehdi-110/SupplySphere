@@ -9,6 +9,17 @@
 // logged-in supplier; the server enforces the same rule on every
 // /api/admin route.
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Clock,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Package,
+  Receipt,
+  ShoppingBag,
+  ShoppingCart,
+  UserPlus,
+} from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider, useCart } from "./context/CartContext";
 import Home from "./pages/Home";
@@ -45,27 +56,50 @@ function Header() {
         <span>SupplySphere</span>
       </Link>
       <nav>
-        <Link to="/catalogue">🛍️ Catalogue</Link>
+        <Link to="/catalogue">
+          <ShoppingBag size={17} /> Catalogue
+        </Link>
         {isLoggedIn && user.role === "supplier" && (
-          <Link to="/supplier">📊 Supplier</Link>
+          <Link to="/supplier">
+            <LayoutDashboard size={17} /> Supplier
+          </Link>
         )}
-        {isLoggedIn && user.role === "buyer" && <Link to="/orders">📦 My orders</Link>}
-        {isLoggedIn && user.role === "buyer" && <Link to="/invoices">🧾 Invoices</Link>}
-        <Link to="/checkout">🛒 Cart ({cartCount})</Link>
+        {isLoggedIn && user.role === "buyer" && (
+          <Link to="/orders">
+            <Package size={17} /> My orders
+          </Link>
+        )}
+        {isLoggedIn && user.role === "buyer" && (
+          <Link to="/invoices">
+            <Receipt size={17} /> Invoices
+          </Link>
+        )}
+        <Link to="/checkout">
+          <ShoppingCart size={17} /> Cart{" "}
+          {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+        </Link>
         {isLoggedIn ? (
           <>
             <span className="header-user">
               {user.businessName || user.name}
-              {user.status === "pending" ? " ⏳" : ""}
+              {user.status === "pending" && (
+                <span className="header-pending">
+                  <Clock size={13} /> Pending approval
+                </span>
+              )}
             </span>
             <button className="button button-link" type="button" onClick={handleLogout}>
-              🚪 Log out
+              <LogOut size={16} /> Log out
             </button>
           </>
         ) : (
           <>
-            <Link to="/login">🔑 Log in</Link>
-            <Link to="/register">🚀 Register</Link>
+            <Link to="/login">
+              <LogIn size={17} /> Log in
+            </Link>
+            <Link to="/register">
+              <UserPlus size={17} /> Register
+            </Link>
           </>
         )}
       </nav>
@@ -87,8 +121,10 @@ function RequireSupplier({ children }) {
   if (!isSupplier) {
     return (
       <div>
-        <h1 className="page-title">📦 Supplier area</h1>
-        <p>Suppliers only — buyers shop in the catalogue. 🛍️</p>
+        <h1 className="page-title">
+          <Package size={26} /> Supplier area
+        </h1>
+        <p>Suppliers only — buyers shop in the catalogue.</p>
         <Link className="button" to="/catalogue">
           Back to the catalogue
         </Link>
@@ -257,7 +293,7 @@ export default function App() {
         </main>
         <ChatWidget />
         <footer className="site-footer">
-          <p>📦 SupplySphere — Wholesale stationery, in bulk ✨</p>
+          <p>SupplySphere — Wholesale stationery, in bulk.</p>
         </footer>
       </CartProvider>
     </AuthProvider>

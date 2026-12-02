@@ -2,23 +2,54 @@
 // cards, icon features, 3-step how-it-works, AI banner. It does not
 // call the API.
 import { Link } from "react-router-dom";
+import {
+  BadgeCheck,
+  Bot,
+  Building,
+  Clock,
+  CreditCard,
+  Layers,
+  PackageSearch,
+  Percent,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  Sparkles,
+  Star,
+  Truck,
+  UserPlus,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Recommendations from "../components/Recommendations";
-import { CATEGORIES, categoryEmoji, categoryImage, categoryLabel } from "../utils/money";
+import {
+  CATEGORIES,
+  categoryColor,
+  categoryIcon,
+  categoryImage,
+  categoryLabel,
+} from "../utils/money";
 
 const FEATURES = [
-  { emoji: "💰", title: "Bulk savings" },
-  { emoji: "🚚", title: "Fast delivery" },
-  { emoji: "📦", title: "Live tracking" },
-  { emoji: "🔁", title: "Repeat orders" },
-  { emoji: "🤖", title: "AI help" },
-  { emoji: "🛡️", title: "Approved wholesale" },
+  { icon: Percent, title: "Bulk savings" },
+  { icon: Truck, title: "Fast delivery" },
+  { icon: PackageSearch, title: "Live tracking" },
+  { icon: RotateCcw, title: "Repeat orders" },
+  { icon: Bot, title: "AI help" },
+  { icon: ShieldCheck, title: "Approved wholesale" },
 ];
 
 const STEPS = [
-  { num: 1, emoji: "📝", title: "Register" },
-  { num: 2, emoji: "✅", title: "Get approved" },
-  { num: 3, emoji: "🛒", title: "Order in bulk" },
+  { num: 1, icon: UserPlus, title: "Register" },
+  { num: 2, icon: BadgeCheck, title: "Get approved" },
+  { num: 3, icon: ShoppingCart, title: "Order in bulk" },
+];
+
+const STATS = [
+  { icon: Layers, color: "#1d4ed8", value: "7", label: "Categories" },
+  { icon: Percent, color: "#0d9488", value: "10%", label: "Off 100+ packs" },
+  { icon: Building, color: "#6d28d9", value: "Schools", label: "Retailers & offices" },
+  { icon: Bot, color: "#be185d", value: "AI", label: "Chat & picks" },
 ];
 
 export default function Home() {
@@ -28,112 +59,132 @@ export default function Home() {
     <div>
       <section className="hero">
         <div>
-          <span className="hero-badge">✨ Premium wholesale</span>
+          <span className="hero-badge">
+            <Sparkles size={14} /> Premium wholesale
+          </span>
           <h1>
-            Stationery, in bulk. <span className="hero-emoji">📦</span>
+            Stationery, in bulk. <span className="hero-accent">Wholesale prices.</span>
           </h1>
           <p>Wholesale prices for schools, retailers &amp; offices.</p>
           <div className="hero-actions">
             <Link className="button" to="/catalogue">
-              🛍️ Shop now
+              <ShoppingBag size={18} /> Shop now
             </Link>
             {!isLoggedIn && (
               <Link className="button button-secondary" to="/register">
-                🚀 Join free
+                <UserPlus size={18} /> Join free
               </Link>
             )}
           </div>
           <div className="trust-row">
-            <span className="trust-pill">⭐⭐⭐⭐⭐ 4.9/5</span>
-            <span className="trust-pill">🔒 Secure checkout</span>
-            <span className="trust-pill">🚚 Fast delivery</span>
-            <span className="trust-pill">💳 Easy payment</span>
+            <span className="trust-pill">
+              <Star size={15} fill="currentColor" /> 4.9/5
+            </span>
+            <span className="trust-pill">
+              <ShieldCheck size={15} /> Secure checkout
+            </span>
+            <span className="trust-pill">
+              <Truck size={15} /> Fast delivery
+            </span>
+            <span className="trust-pill">
+              <CreditCard size={15} /> Easy payment
+            </span>
           </div>
           {isLoggedIn && user && user.status === "pending" && (
-            <p className="notice">⏳ Approval pending — prices unlock soon.</p>
+            <p className="notice">
+              <Clock size={18} /> Approval pending — prices unlock soon.
+            </p>
           )}
         </div>
-        <div className="hero-visual" aria-hidden="true">
+        <div className="hero-visual">
           <img
-            src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80"
-            alt=""
+            src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=1200&q=80"
+            alt="Notebooks and stationery"
           />
-          <span className="hero-float f1">📚</span>
-          <span className="hero-float f2">✏️</span>
-          <span className="hero-float f3">🎨</span>
         </div>
       </section>
 
       <div className="stat-strip">
-        <div className="stat-strip-item stagger-1 fade-up">
-          <span className="stat-emoji">📚</span>
-          <strong>7</strong>
-          <span>Categories</span>
-        </div>
-        <div className="stat-strip-item stagger-2 fade-up">
-          <span className="stat-emoji">💰</span>
-          <strong>10%</strong>
-          <span>Off 100+ packs</span>
-        </div>
-        <div className="stat-strip-item stagger-3 fade-up">
-          <span className="stat-emoji">🏫</span>
-          <strong>Schools</strong>
-          <span>Retailers &amp; offices</span>
-        </div>
-        <div className="stat-strip-item stagger-4 fade-up">
-          <span className="stat-emoji">🤖</span>
-          <strong>AI</strong>
-          <span>Chat &amp; picks</span>
-        </div>
+        {STATS.map((stat, i) => (
+          <div className="stat-strip-item stagger-1 fade-up" key={stat.label}>
+            <span
+              className="stat-icon"
+              style={{ backgroundColor: `${stat.color}14`, color: stat.color }}
+            >
+              <stat.icon size={22} />
+            </span>
+            <strong>{stat.value}</strong>
+            <span className="stat-label">{stat.label}</span>
+          </div>
+        ))}
       </div>
 
-      <p className="eyebrow">✨ Premium wholesale</p>
-      <h2 className="section-title">🛍️ Shop by category</h2>
+      <p className="eyebrow">Premium wholesale</p>
+      <h2 className="section-title">
+        <ShoppingBag size={24} /> Shop by category
+      </h2>
       <div className="category-grid">
-        {CATEGORIES.map((category, i) => (
-          <Link
-            key={category}
-            className={`category-card stagger-${(i % 6) + 1}`}
-            to={`/catalogue?category=${category}`}
-          >
-            <img src={categoryImage(category)} alt="" loading="lazy" />
-            <span className="category-overlay">
-              <span className="category-emoji">{categoryEmoji(category)}</span>
-              <strong>{categoryLabel(category)}</strong>
-            </span>
-          </Link>
-        ))}
+        {CATEGORIES.map((category, i) => {
+          const Icon = categoryIcon(category);
+          const color = categoryColor(category);
+          return (
+            <Link
+              key={category}
+              className={`category-card stagger-${(i % 6) + 1}`}
+              to={`/catalogue?category=${category}`}
+            >
+              <img src={categoryImage(category)} alt="" loading="lazy" />
+              <span className="category-overlay">
+                <span className="category-icon" style={{ color }}>
+                  <Icon size={20} />
+                </span>
+                <strong>{categoryLabel(category)}</strong>
+              </span>
+            </Link>
+          );
+        })}
       </div>
 
       <Recommendations />
 
-      <p className="eyebrow">✨ Why us</p>
-      <h2 className="section-title">✨ Why SupplySphere</h2>
+      <p className="eyebrow">Why us</p>
+      <h2 className="section-title">
+        <ShieldCheck size={24} /> Why SupplySphere
+      </h2>
       <section className="features-grid">
         {FEATURES.map((feature, i) => (
           <div key={feature.title} className={`feature-card stagger-${(i % 6) + 1}`}>
-            <span className="feature-emoji">{feature.emoji}</span>
+            <span className="feature-icon">
+              <feature.icon size={24} />
+            </span>
             <h3>{feature.title}</h3>
           </div>
         ))}
       </section>
 
-      <h2 className="section-title">👉 How it works</h2>
+      <h2 className="section-title">
+        <BadgeCheck size={24} /> How it works
+      </h2>
       <section className="steps-grid">
         {STEPS.map((step, i) => (
           <div key={step.num} className={`step-card stagger-${i + 1}`}>
             <span className="step-num">{step.num}</span>
-            <span className="step-emoji">{step.emoji}</span>
+            <br />
+            <span className="step-icon">
+              <step.icon size={22} />
+            </span>
             <h3>{step.title}</h3>
           </div>
         ))}
       </section>
 
       <div className="ai-banner">
-        <span className="ai-emoji">🤖</span>
+        <span className="ai-icon">
+          <Bot size={26} />
+        </span>
         <div>
           <h3>Ask the AI assistant</h3>
-          <p>Order status, prices, stock — tap 💬 bottom right.</p>
+          <p>Order status, prices, stock — tap the chat button at the bottom right.</p>
         </div>
       </div>
     </div>

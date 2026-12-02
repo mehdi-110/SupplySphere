@@ -6,11 +6,22 @@
 // includes them, same as the catalogue.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  BadgePercent,
+  CircleCheck,
+  Hash,
+  Lightbulb,
+  LoaderCircle,
+  Package,
+  ShoppingCart,
+  Sparkles,
+} from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import ProductImage from "./ProductImage";
-import { categoryEmoji, categoryLabel, formatMoney } from "../utils/money";
+import { categoryIcon, categoryLabel, formatMoney } from "../utils/money";
 
 export default function Recommendations() {
   const { isApprovedBuyer } = useAuth();
@@ -46,49 +57,68 @@ export default function Recommendations() {
 
   return (
     <section className="recommendations">
-      <h2 className="section-title">🤖 Picked for you</h2>
-      {loading && <p>✨ Loading picks...</p>}
+      <h2 className="section-title">
+        <Sparkles size={24} /> Picked for you
+      </h2>
+      {loading && (
+        <p className="loading-line">
+          <LoaderCircle size={18} className="spin" /> Loading picks...
+        </p>
+      )}
       <div className="product-grid">
-        {items.map(({ product, reason }) => (
-          <article className="product-card" key={product._id}>
-            <ProductImage product={product} />
-            <div className="product-body">
-              <p className="product-category">
-                {categoryEmoji(product.category)} {categoryLabel(product.category)}
-              </p>
-              <h3>{product.name}</h3>
-              <ul className="product-facts">
-                <li>📦 Pack of {product.packSize}</li>
-                <li>🔢 MOQ {product.moq}</li>
-                <li>✅ {product.stock} in stock</li>
-              </ul>
-              {product.pricePerPack !== undefined && (
-                <>
-                  <p className="product-price">
-                    {formatMoney(product.pricePerPack)} <small>/ pack</small>
-                  </p>
-                  <p>
-                    <span className="badge gold-badge">
-                      💰 Save up to 10% in bulk
-                    </span>
-                  </p>
-                </>
-              )}
-              <p className="muted">💡 {reason}</p>
-              <button
-                className="button"
-                type="button"
-                disabled={product.stock < product.moq}
-                onClick={() => addToCart(product)}
-              >
-                🛒 Add {product.moq} packs
-              </button>
-              <p>
-                <Link to="/catalogue">See all →</Link>
-              </p>
-            </div>
-          </article>
-        ))}
+        {items.map(({ product, reason }) => {
+          const CategoryIcon = categoryIcon(product.category);
+          return (
+            <article className="product-card" key={product._id}>
+              <ProductImage product={product} />
+              <div className="product-body">
+                <p className="product-category">
+                  <CategoryIcon size={14} /> {categoryLabel(product.category)}
+                </p>
+                <h3>{product.name}</h3>
+                <ul className="product-facts">
+                  <li>
+                    <Package size={14} /> Pack of {product.packSize}
+                  </li>
+                  <li>
+                    <Hash size={14} /> MOQ {product.moq}
+                  </li>
+                  <li className="stock-ok">
+                    <CircleCheck size={14} /> {product.stock} in stock
+                  </li>
+                </ul>
+                {product.pricePerPack !== undefined && (
+                  <>
+                    <p className="product-price">
+                      {formatMoney(product.pricePerPack)} <small>/ pack</small>
+                    </p>
+                    <p>
+                      <span className="badge gold-badge">
+                        <BadgePercent size={14} /> Save up to 10% in bulk
+                      </span>
+                    </p>
+                  </>
+                )}
+                <p className="muted">
+                  <Lightbulb size={14} /> {reason}
+                </p>
+                <button
+                  className="button"
+                  type="button"
+                  disabled={product.stock < product.moq}
+                  onClick={() => addToCart(product)}
+                >
+                  <ShoppingCart size={18} /> Add {product.moq} packs
+                </button>
+                <p>
+                  <Link to="/catalogue">
+                    See all <ArrowRight size={15} />
+                  </Link>
+                </p>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

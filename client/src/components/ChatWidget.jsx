@@ -7,6 +7,7 @@
 // chat widget alternative to the Chatwoot widget (see docs/AI.md):
 // same chatbot brain, no paid plan needed.
 import { useState } from "react";
+import { Bot, Headphones, MessageCircle, Send, X } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 
 export default function ChatWidget() {
@@ -14,7 +15,7 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState([
     {
       from: "bot",
-      text: "👋 Hi! I am the SupplySphere assistant. Ask me about an order, price, stock or delivery.",
+      text: "Hi! I am the SupplySphere assistant. Ask me about an order, price, stock or delivery.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -46,17 +47,18 @@ export default function ChatWidget() {
       {open && (
         <div className="chat-panel">
           <div className="chat-header">
-            <span aria-hidden="true">🤖</span>
+            <span className="chat-bot-icon" aria-hidden="true">
+              <Bot size={17} />
+            </span>
             <img src="/logo.svg" alt="SupplySphere logo" className="chat-logo" />
             <strong>SupplySphere support</strong>
-            <button type="button" className="button button-link" onClick={() => setOpen(false)}>
-              ✕
+            <button type="button" className="button button-link" onClick={() => setOpen(false)} aria-label="Close chat">
+              <X size={18} />
             </button>
           </div>
           <div className="chat-messages">
             {messages.map((msg, i) => (
               <p key={i} className={msg.from === "user" ? "chat-user" : "chat-bot"}>
-                {msg.from === "bot" ? "🤖 " : ""}
                 {msg.text}
               </p>
             ))}
@@ -70,7 +72,9 @@ export default function ChatWidget() {
             {error && <p className="error">{error}</p>}
           </div>
           {handover && (
-            <p className="notice">🙋 A supplier will follow up here.</p>
+            <p className="notice">
+              <Headphones size={18} /> A supplier will follow up here.
+            </p>
           )}
           <form className="chat-form" onSubmit={sendMessage}>
             <input
@@ -80,7 +84,7 @@ export default function ChatWidget() {
               maxLength={1000}
             />
             <button className="button" type="submit" disabled={busy || !input.trim()}>
-              📤 Send
+              <Send size={17} /> Send
             </button>
           </form>
         </div>
@@ -90,7 +94,15 @@ export default function ChatWidget() {
         className="chat-toggle"
         onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
-        {open ? "✕ Close chat" : "💬 Need help? Chat with us"}
+        {open ? (
+          <>
+            <X size={18} /> Close chat
+          </>
+        ) : (
+          <>
+            <MessageCircle size={18} /> Need help? Chat with us
+          </>
+        )}
       </button>
     </div>
   );

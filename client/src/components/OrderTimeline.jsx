@@ -1,6 +1,15 @@
 // Live Order Tracking Timeline: the order status as a timeline.
 // The flow is pending -> confirmed -> packed -> shipped -> delivered.
 // A cancelled order shows that state instead of the timeline.
+import {
+  BadgeCheck,
+  CircleCheck,
+  ClipboardList,
+  Package,
+  Truck,
+  CircleX,
+} from "lucide-react";
+
 const STEPS = ["pending", "confirmed", "packed", "shipped", "delivered"];
 
 const STEP_LABELS = {
@@ -11,19 +20,21 @@ const STEP_LABELS = {
   delivered: "Delivered",
 };
 
-const STEP_EMOJIS = {
-  pending: "📝",
-  confirmed: "✅",
-  packed: "📦",
-  shipped: "🚚",
-  delivered: "🎉",
+const STEP_ICONS = {
+  pending: ClipboardList,
+  confirmed: CircleCheck,
+  packed: Package,
+  shipped: Truck,
+  delivered: BadgeCheck,
 };
 
 export default function OrderTimeline({ status }) {
   if (status === "cancelled") {
     return (
       <div className="timeline">
-        <p className="error">❌ This order was cancelled.</p>
+        <p className="error">
+          <CircleX size={18} /> This order was cancelled.
+        </p>
       </div>
     );
   }
@@ -32,23 +43,26 @@ export default function OrderTimeline({ status }) {
 
   return (
     <ol className="timeline">
-      {STEPS.map((step, index) => (
-        <li
-          key={step}
-          className={
-            index < currentIndex
-              ? "timeline-step timeline-step-done"
-              : index === currentIndex
-                ? "timeline-step timeline-step-current"
-                : "timeline-step"
-          }
-        >
-          <span className="timeline-emoji" aria-hidden="true">
-            {STEP_EMOJIS[step]}
-          </span>
-          <span>{STEP_LABELS[step]}</span>
-        </li>
-      ))}
+      {STEPS.map((step, index) => {
+        const Icon = STEP_ICONS[step];
+        return (
+          <li
+            key={step}
+            className={
+              index < currentIndex
+                ? "timeline-step timeline-step-done"
+                : index === currentIndex
+                  ? "timeline-step timeline-step-current"
+                  : "timeline-step"
+            }
+          >
+            <span className="timeline-icon" aria-hidden="true">
+              <Icon size={17} />
+            </span>
+            <span>{STEP_LABELS[step]}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

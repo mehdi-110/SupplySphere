@@ -3,16 +3,34 @@
 // staff, so this page must never invent a price: when pricePerPack is
 // missing it says so plainly. Adding to the cart is only possible for
 // approved buyers, and the quantity always starts at the MOQ.
-// Visual first: real product photos, emoji category chips, badges —
+// Visual first: real product photos, icon category chips, badges —
 // no long descriptions.
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import {
+  TriangleAlert,
+  BadgePercent,
+  Check,
+  CircleCheck,
+  Hash,
+  LayoutGrid,
+  Lock,
+  Package,
+  PackageSearch,
+  ShoppingBag,
+  ShoppingCart,
+} from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import Recommendations from "../components/Recommendations";
 import ProductImage from "../components/ProductImage";
-import { CATEGORIES, categoryEmoji, categoryLabel, formatMoney } from "../utils/money";
+import {
+  CATEGORIES,
+  categoryIcon,
+  categoryLabel,
+  formatMoney,
+} from "../utils/money";
 
 export default function Catalogue() {
   const { isApprovedBuyer, isLoggedIn, user } = useAuth();
@@ -67,16 +85,22 @@ export default function Catalogue() {
   return (
     <div>
       <h1 className="page-title">
-        🛍️ <span className="grad-text">Catalogue</span>
+        <ShoppingBag size={26} /> Catalogue
       </h1>
       {!isLoggedIn && (
-        <p className="notice">🔒 Log in with an approved business account to see prices &amp; order.</p>
+        <p className="notice">
+          <Lock size={18} /> Log in with an approved business account to see prices &amp; order.
+        </p>
       )}
       {isLoggedIn && user && user.status === "pending" && (
-        <p className="notice">⏳ Approval pending — prices unlock soon.</p>
+        <p className="notice">
+          <Lock size={18} /> Approval pending — prices unlock soon.
+        </p>
       )}
       {isLoggedIn && user && user.status === "rejected" && (
-        <p className="error">❌ Account not approved — contact the supplier.</p>
+        <p className="error">
+          <TriangleAlert size={18} /> Account not approved — contact the supplier.
+        </p>
       )}
 
       <div className="chip-row" role="group" aria-label="Filter by category">
@@ -85,18 +109,21 @@ export default function Catalogue() {
           className={`chip ${category === "all" ? "chip-active" : ""}`}
           onClick={() => setCategory("all")}
         >
-          ✨ All
+          <LayoutGrid size={15} /> All
         </button>
-        {availableCategories.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={`chip ${category === c ? "chip-active" : ""}`}
-            onClick={() => setCategory(c)}
-          >
-            {categoryEmoji(c)} {categoryLabel(c)}
-          </button>
-        ))}
+        {availableCategories.map((c) => {
+          const Icon = categoryIcon(c);
+          return (
+            <button
+              key={c}
+              type="button"
+              className={`chip ${category === c ? "chip-active" : ""}`}
+              onClick={() => setCategory(c)}
+            >
+              <Icon size={15} /> {categoryLabel(c)}
+            </button>
+          );
+        })}
       </div>
 
       <Recommendations />
@@ -111,7 +138,9 @@ export default function Catalogue() {
       {error && <p className="error">{error}</p>}
       {!loading && !error && products.length === 0 && (
         <div className="empty-state">
-          <span className="empty-emoji">📭</span>
+          <span className="empty-icon">
+            <PackageSearch size={30} />
+          </span>
           <h3>Nothing here yet</h3>
           <p>Try another category.</p>
         </div>
@@ -122,6 +151,7 @@ export default function Catalogue() {
           const inCart = cartQty(product._id);
           const canOrder = isApprovedBuyer;
           const lowStock = product.stock <= 10;
+          const CategoryIcon = categoryIcon(product.category);
           return (
             <article
               className="product-card"
@@ -131,14 +161,23 @@ export default function Catalogue() {
               <ProductImage product={product} />
               <div className="product-body">
                 <p className="product-category">
-                  {categoryEmoji(product.category)} {categoryLabel(product.category)}
+                  <CategoryIcon size={14} /> {categoryLabel(product.category)}
                 </p>
                 <h3>{product.name}</h3>
                 <ul className="product-facts">
-                  <li>📦 Pack of {product.packSize}</li>
-                  <li>🔢 MOQ {product.moq}</li>
                   <li>
-                    {lowStock ? "⚠️" : "✅"} {product.stock} in stock
+                    <Package size={14} /> Pack of {product.packSize}
+                  </li>
+                  <li>
+                    <Hash size={14} /> MOQ {product.moq}
+                  </li>
+                  <li className={lowStock ? "stock-low" : "stock-ok"}>
+                    {lowStock ? (
+                      <TriangleAlert size={14} />
+                    ) : (
+                      <CircleCheck size={14} />
+                    )}{" "}
+                    {product.stock} in stock
                   </li>
                 </ul>
                 {product.pricePerPack !== undefined ? (
@@ -148,12 +187,14 @@ export default function Catalogue() {
                     </p>
                     <p>
                       <span className="badge gold-badge">
-                        💰 Save up to 10% in bulk
+                        <BadgePercent size={14} /> Save up to 10% in bulk
                       </span>
                     </p>
                   </>
                 ) : (
-                  <p className="product-price-hidden">🔒 Login to see price</p>
+                  <p className="product-price-hidden">
+                    <Lock size={15} /> Login to see price
+                  </p>
                 )}
                 {canOrder ? (
                   <button
@@ -162,16 +203,28 @@ export default function Catalogue() {
                     disabled={product.stock < product.moq}
                     onClick={() => handleAdd(product)}
                   >
-                    {product.stock < product.moq
-                      ? "😔 Out of stock"
-                      : addedId === product._id
-                        ? "✅ Added!"
-                        : `🛒 Add ${product.moq} packs`}
+                    {product.stock < product.moq ? (
+                      "Out of stock"
+                    ) : addedId === product._id ? (
+                      <>
+                        <Check size={18} /> Added!
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart size={18} /> Add {product.moq} packs
+                      </>
+                    )}
                   </button>
                 ) : (
-                  <p className="muted">🔒 Approved account needed to order.</p>
+                  <p className="muted">
+                    <Lock size={14} /> Approved account needed to order.
+                  </p>
                 )}
-                {inCart > 0 && <p className="muted">🛒 In cart: {inCart} packs</p>}
+                {inCart > 0 && (
+                  <p className="muted">
+                    <ShoppingCart size={14} /> In cart: {inCart} packs
+                  </p>
+                )}
               </div>
             </article>
           );

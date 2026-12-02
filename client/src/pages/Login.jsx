@@ -2,6 +2,7 @@
 // On success the buyer goes to the catalogue.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, LoaderCircle, LogIn, Package } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
@@ -28,12 +29,16 @@ export default function Login() {
   return (
     <div className="auth-split">
       <div className="auth-visual">
-        <span className="auth-emoji">👋</span>
+        <span className="auth-icon">
+          <LogIn size={26} />
+        </span>
         <h2>Welcome back!</h2>
-        <p>📦 Wholesale stationery, one click away.</p>
+        <p>
+          <Package size={17} /> Wholesale stationery, one click away.
+        </p>
       </div>
       <div className="auth-form">
-        <h1>🔑 Log in</h1>
+        <h1>Log in</h1>
         {error && <p className="error">{error}</p>}
         <form onSubmit={handleSubmit}>
           <label>
@@ -57,11 +62,22 @@ export default function Login() {
             />
           </label>
           <button className="button" type="submit" disabled={busy}>
-            {busy ? "⏳ Logging in..." : "🚀 Log in"}
+            {busy ? (
+              <>
+                <LoaderCircle size={18} className="spin" /> Logging in...
+              </>
+            ) : (
+              <>
+                <LogIn size={18} /> Log in
+              </>
+            )}
           </button>
         </form>
         <p>
-          No account yet? <Link to="/register">Register →</Link>
+          No account yet?{" "}
+          <Link to="/register">
+            Register <ArrowRight size={15} />
+          </Link>
         </p>
       </div>
     </div>

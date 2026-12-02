@@ -3,12 +3,20 @@
 // must approve it before wholesale prices and ordering unlock.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  BadgePercent,
+  Building,
+  Check,
+  LoaderCircle,
+  UserPlus,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const BUSINESS_TYPES = [
-  { value: "retailer", label: "🏪 Retailer" },
-  { value: "school", label: "🏫 School" },
-  { value: "office", label: "🏢 Office" },
+  { value: "retailer", label: "Retailer" },
+  { value: "school", label: "School" },
+  { value: "office", label: "Office" },
 ];
 
 export default function Register() {
@@ -44,7 +52,7 @@ export default function Register() {
     if (result.ok) {
       setNotice(
         result.message ||
-          "✅ Account created — pending approval. Prices unlock after approval."
+          "Account created — pending approval. Prices unlock after approval."
       );
       // Give the buyer a moment to read the notice, then show the catalogue.
       setTimeout(() => navigate("/catalogue"), 1500);
@@ -56,13 +64,19 @@ export default function Register() {
   return (
     <div className="auth-split">
       <div className="auth-visual">
-        <span className="auth-emoji">🚀</span>
+        <span className="auth-icon">
+          <UserPlus size={26} />
+        </span>
         <h2>Join SupplySphere</h2>
-        <p>🏫 Schools • 🏪 Retailers • 🏢 Offices</p>
-        <p>💰 Wholesale prices after approval.</p>
+        <p>
+          <Building size={17} /> Schools, retailers and offices
+        </p>
+        <p>
+          <BadgePercent size={17} /> Wholesale prices after approval.
+        </p>
       </div>
       <div className="auth-form">
-        <h1>📝 Register</h1>
+        <h1>Register</h1>
         {error && <p className="error">{error}</p>}
         {notice && <p className="notice">{notice}</p>}
         <form onSubmit={handleSubmit}>
@@ -114,11 +128,22 @@ export default function Register() {
             </select>
           </label>
           <button className="button" type="submit" disabled={busy}>
-            {busy ? "⏳ Registering..." : "✅ Create account"}
+            {busy ? (
+              <>
+                <LoaderCircle size={18} className="spin" /> Registering...
+              </>
+            ) : (
+              <>
+                <Check size={18} /> Create account
+              </>
+            )}
           </button>
         </form>
         <p>
-          Have an account? <Link to="/login">Log in →</Link>
+          Have an account?{" "}
+          <Link to="/login">
+            Log in <ArrowRight size={15} />
+          </Link>
         </p>
       </div>
     </div>

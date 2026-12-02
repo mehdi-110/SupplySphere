@@ -4,6 +4,7 @@
 // order are shown from GET /api/payments, so the buyer can see how
 // much is paid and how much is still due.
 import { useCallback, useEffect, useState } from "react";
+import { LoaderCircle, Receipt } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 import { formatMoney } from "../utils/money";
 
@@ -51,12 +52,20 @@ export default function Invoices() {
 
   return (
     <div>
-      <h1 className="page-title">🧾 <span className="grad-text">Invoices</span></h1>
-      {loading && <p>⏳ Loading invoices...</p>}
+      <h1 className="page-title">
+        <Receipt size={26} /> Invoices
+      </h1>
+      {loading && (
+        <p className="loading-line">
+          <LoaderCircle size={18} className="spin" /> Loading invoices...
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
       {!loading && !error && invoices.length === 0 && (
         <div className="empty-state">
-          <span className="empty-emoji">🧾</span>
+          <span className="empty-icon">
+            <Receipt size={30} />
+          </span>
           <h3>No invoices yet</h3>
           <p>They appear once the supplier issues one.</p>
         </div>

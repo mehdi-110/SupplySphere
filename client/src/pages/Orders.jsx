@@ -5,6 +5,16 @@
 // more exercise-book packs — and the server re-checks stock and MOQ.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  ArrowRight,
+  CircleCheck,
+  CreditCard,
+  LoaderCircle,
+  Package,
+  PackageSearch,
+  RotateCcw,
+  ShoppingBag,
+} from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 import OrderTimeline from "../components/OrderTimeline";
 import { formatMoney } from "../utils/money";
@@ -97,18 +107,24 @@ export default function Orders() {
   return (
     <div>
       <h1 className="page-title">
-        📦 <span className="grad-text">My orders</span>
+        <Package size={26} /> My orders
       </h1>
-      {loading && <p>⏳ Loading orders...</p>}
+      {loading && (
+        <p className="loading-line">
+          <LoaderCircle size={18} className="spin" /> Loading orders...
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
 
       {!loading && !error && orders.length === 0 && (
         <div className="empty-state">
-          <span className="empty-emoji">📭</span>
+          <span className="empty-icon">
+            <PackageSearch size={30} />
+          </span>
           <h3>No orders yet</h3>
           <p>Your orders will show up here.</p>
           <Link className="button" to="/catalogue">
-            🛍️ Browse the catalogue
+            <ShoppingBag size={18} /> Browse the catalogue
           </Link>
         </div>
       )}
@@ -121,7 +137,9 @@ export default function Orders() {
                 to={`/orders/${order._id}`}
                 className={selected && selected._id === order._id ? "active" : ""}
               >
-                <strong>📦 {orderTitle(order)}</strong>
+                <strong>
+                  <Package size={16} /> {orderTitle(order)}
+                </strong>
                 <span>
                   <span className={`status-badge status-${order.status}`}>
                     {order.status}
@@ -138,12 +156,14 @@ export default function Orders() {
 
         {selected && (
           <article className="order-detail">
-            <h2>📦 {orderTitle(selected)}</h2>
+            <h2>
+              <Package size={22} /> {orderTitle(selected)}
+            </h2>
             <p>
               <span className={`status-badge status-${selected.status}`}>
                 {selected.status}
               </span>{" "}
-              • 💳 <strong>{selected.paymentStatus}</strong>
+              <CreditCard size={16} /> <strong>{selected.paymentStatus}</strong>
             </p>
             <OrderTimeline status={selected.status} />
 
@@ -176,7 +196,9 @@ export default function Orders() {
               <p>Ship to: {selected.shippingAddress}</p>
             )}
 
-            <h3>🔁 Repeat this order</h3>
+            <h3>
+              <RotateCcw size={19} /> Repeat this order
+            </h3>
             <p className="muted">Same order, current prices. Adjust quantities first.</p>
             {selected.items.map((item) => (
               <label key={productId(item)} className="repeat-line">
@@ -201,12 +223,22 @@ export default function Orders() {
               disabled={repeatBusy || selected.status === "cancelled"}
               onClick={handleRepeat}
             >
-              {repeatBusy ? "⏳ Repeating..." : "🔁 Repeat this order"}
+              {repeatBusy ? (
+                <>
+                  <LoaderCircle size={18} className="spin" /> Repeating...
+                </>
+              ) : (
+                <>
+                  <RotateCcw size={18} /> Repeat this order
+                </>
+              )}
             </button>
             {repeatedId && (
               <p className="notice">
-                ✅ New order created.{" "}
-                <Link to={`/orders/${repeatedId}`}>View it →</Link>
+                <CircleCheck size={18} /> New order created.{" "}
+                <Link to={`/orders/${repeatedId}`}>
+                  View it <ArrowRight size={15} />
+                </Link>
               </p>
             )}
           </article>
