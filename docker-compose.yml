@@ -1,21 +1,15 @@
-# SupplySphere - Docker Compose skeleton (Step 1)
+# SupplySphere - Docker Compose (Step 6, production on VPS)
 #
-# This file defines the services for local and VPS deployment.
-# It is a skeleton: images, environment and health checks are filled in
-# as each service is built. Do not put real secrets in this file.
-# Use a .env file for secrets (see server/.env.example).
+# Do not put real secrets in this file. Secrets live in a .env file
+# next to this file on the VPS only (see server/.env.example).
+# Usage: docker compose up -d --build
 #
-# Usage:
-#   docker compose up -d
-#   docker compose logs -f
-#   docker compose down
-#
-# Ports used:
-#   MongoDB  27017 (internal only in production, do not expose publicly)
+# Ports used (localhost only, Nginx proxies them):
+#   MongoDB  27017 (internal only)
 #   Backend  5000
-#   Frontend 5173 (dev) / 80 via Nginx (production)
-#   Chatwoot 3000
-#   Ollama   11434 (internal only, do not expose publicly)
+#   Frontend 5173 (vite preview of the built app)
+#   Ollama   11434 (internal only)
+# Chatwoot is not started here yet - see docs/AI.md (Step 7).
 
 services:
   mongo:
@@ -24,8 +18,6 @@ services:
     restart: unless-stopped
     volumes:
       - supplysphere-mongo-data:/data/db
-    # ports:
-    #   - "27017:27017"   # Only for local dev. Keep internal on the VPS.
     environment:
       MONGO_INITDB_DATABASE: supplysphere
     healthcheck:
@@ -37,67 +29,41 @@ services:
   server:
     build:
       context: ./server
-      # Dockerfile is added in a later step.
+      dockerfile: Dockerfile
     container_name: supplysphere-server
     restart: unless-stopped
     depends_on:
       mongo:
         condition: service_healthy
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
+    env_file:
+      - .env
     environment:
       PORT: 5000
       MONGODB_URI: mongodb://mongo:27017/supplysphere
-      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-string}
       CLIENT_URL: https://ss.labthrust.com
       OLLAMA_URL: http://ollama:11434
       OLLAMA_MODEL: llama3.2:3b
-      CHATWOOT_URL: http://chatwoot:3000
       WHATSAPP_ENABLED: "false"
-    volumes:
-      - ./server:/app
-      - /app/node_modules
 
   client:
     build:
       context: ./client
-      # Dockerfile is added in a later step.
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-https://ss.labthrust.com/api}
     container_name: supplysphere-client
     restart: unless-stopped
     depends_on:
       - server
     ports:
-      - "5173:5173"
-    environment:
-      VITE_API_URL: https://ss.labthrust.com/api
+      - "127.0.0.1:5173:5173"
 
-  # Chatwoot - self-hosted customer support chat.
-  # No paid plan or API key. See the Chatwoot Docker documentation for
-  # its full environment variables (database, Redis, secret key).
-  # Uncomment and complete when the Chatwoot service is added.
-  #
-  # chatwoot:
-  #   image: chatwoot/chatwoot:latest
-  #   container_name: supplysphere-chatwoot
-  #   restart: unless-stopped
-  #   ports:
-  #     - "3000:3000"
-  #   environment:
-  #     SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-change-this}
-  #     FRONTEND_URL: https://ss.labthrust.com
-  #   depends_on:
-  #     - postgres
-  #     - redis
-
-  # Ollama - self-hosted AI, no paid API.
-  # Pull a small model only, for example: ollama pull llama3.2:3b
-  # Do not pull a 70B-class model on this disk (45 GiB total, 29 GiB free).
   ollama:
     image: ollama/ollama:latest
     container_name: supplysphere-ollama
     restart: unless-stopped
-    # ports:
-    #   - "11434:11434"   # Internal only. The backend calls it, not the browser.
     volumes:
       - supplysphere-ollama-data:/root/.ollama
 
