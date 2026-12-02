@@ -77,6 +77,25 @@ secret is used. Setup steps: `docs/GOOGLE_AUTH.md`.
   route that consumes it (register / reset-password). Expired codes are
   removed by a MongoDB TTL index on `expiresAt`.
 
+### OTP email template (server, `server/src/services/email.js`)
+
+One clean template for both purposes, no images, no buttons, no
+emoji, inline styles only:
+
+- Subject carries the code first: `482915 is your reset password
+  code` (reset) or `482915 is your verification code` (signup), so
+  the code is visible in the inbox list.
+- Body: `SupplySphere` brand line, heading (`Reset password code`
+  / `Verification code`), "Enter the following code when prompted:",
+  the code in large bold type, "To protect your account, do not
+  share this code.", "The code expires in 10 minutes and can be used
+  once.", then a "Didn't request this?" note with the request time
+  (Pakistan time) and the request IP when the route knows it, a
+  dashed divider, and `© <year> SupplySphere`.
+- `POST /api/auth/send-otp` passes `req.ip` and the request time to
+  the mail builder; no location is ever added (the server does not
+  know it).
+
 ### Email (SMTP) configuration
 
 Free SMTP, e.g. Gmail. Server `.env` (credentials only from env, never
@@ -154,3 +173,4 @@ Frontend: `client/src/components/GoogleSignInButton.jsx`,
 `client/.env.example` (`VITE_GOOGLE_CLIENT_ID`).
 
 Docs: `docs/AUTH.md` (this file), `docs/GOOGLE_AUTH.md`.
+

@@ -306,7 +306,10 @@ router.post("/send-otp", async (req, res) => {
         retryAfterSeconds: created.retryAfterSeconds,
       });
     }
-    const sent = await sendOtpEmail(normalizedEmail, created.code, purpose);
+    const sent = await sendOtpEmail(normalizedEmail, created.code, purpose, {
+      ip: req.ip,
+      requestedAt: new Date(),
+    });
     if (!sent.ok) {
       return res
         .status(502)
@@ -385,3 +388,4 @@ router.get("/me", authenticate, (req, res) => {
 });
 
 module.exports = router;
+
