@@ -17,7 +17,12 @@
   --card: #ffffff;
   --danger: #dc2626;
   --ok: #16a34a;
-  --grad-main: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #0d9488 100%);
+  --navy: #0b1e4b;
+  --gold: #d4a017;
+  --gold-light: #fbbf24;
+  --grad-main: linear-gradient(135deg, #0b1e4b 0%, #1d4ed8 48%, #0d9488 100%);
+  --grad-gold: linear-gradient(135deg, #b45309, #f59e0b 45%, #fbbf24 80%, #d4a017);
+  --grad-rich: linear-gradient(135deg, #0b1e4b, #312e81 50%, #0f766e);
   --grad-warm: linear-gradient(135deg, #f59e0b, #f97316 55%, #db2777);
   --radius: 18px;
   --shadow: 0 10px 30px rgba(37, 99, 235, 0.12);
@@ -34,7 +39,7 @@ html {
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background:
     radial-gradient(900px 400px at 85% -5%, rgba(124, 58, 237, 0.12), transparent 60%),
@@ -184,8 +189,26 @@ img {
 }
 
 .section-title {
-  font-size: 1.4rem;
-  margin: 2.2rem 0 0.2rem;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 2.4rem 0 0.2rem;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin: 2rem 0 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.gold-badge {
+  background: var(--grad-gold);
+  color: #1c1005;
+  box-shadow: 0 6px 16px rgba(212, 160, 23, 0.4);
 }
 
 .section-sub {
@@ -203,9 +226,9 @@ img {
   align-items: center;
   gap: 1rem;
   padding: 0.7rem 1.5rem;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 2px solid rgba(212, 160, 23, 0.35);
   box-shadow: 0 4px 20px rgba(37, 99, 235, 0.07);
 }
 
@@ -313,6 +336,12 @@ img {
   box-shadow: 0 8px 20px rgba(249, 115, 22, 0.3);
 }
 
+.button-gold {
+  background: var(--grad-gold);
+  color: #1c1005;
+  box-shadow: 0 8px 20px rgba(212, 160, 23, 0.4);
+}
+
 .button-ghost {
   background: #fff;
   color: var(--blue);
@@ -332,13 +361,14 @@ img {
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--grad-main);
+  background: var(--grad-rich);
   background-size: 220% 220%;
   animation: gradientShift 12s ease infinite;
-  border-radius: 26px;
-  padding: 2.6rem 2.2rem;
+  border-radius: 28px;
+  padding: 3rem 2.4rem;
   color: #fff;
-  box-shadow: var(--shadow-lift);
+  box-shadow: 0 24px 60px rgba(11, 30, 75, 0.45);
+  border: 1px solid rgba(251, 191, 36, 0.35);
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: 1.5rem;
@@ -347,9 +377,42 @@ img {
 
 .hero h1 {
   margin: 0 0 0.6rem;
-  font-size: 2.6rem;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.hero-badge {
+  display: inline-block;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.9rem;
+}
+
+.trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.4rem;
+}
+
+.trust-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 .hero h1 .hero-emoji {
@@ -445,6 +508,7 @@ img {
   border-radius: var(--radius);
   padding: 1rem 1.2rem;
   box-shadow: var(--shadow);
+  border-top: 4px solid var(--gold);
   text-align: center;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
   animation: fadeUp 0.5s ease both;
@@ -703,7 +767,14 @@ img {
 
 .product-card:hover {
   transform: translateY(-6px);
-  box-shadow: var(--shadow-lift);
+  box-shadow: 0 24px 50px rgba(11, 30, 75, 0.28);
+}
+
+.product-card::before {
+  content: "";
+  display: block;
+  height: 4px;
+  background: var(--grad-gold);
 }
 
 .product-image,
@@ -766,10 +837,10 @@ img {
 }
 
 .product-price {
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   font-weight: 800;
   margin: 0;
-  color: var(--blue-dark);
+  color: var(--navy);
 }
 
 .product-price small {
@@ -1053,7 +1124,7 @@ form textarea:focus {
 }
 
 .savings-banner {
-  background: var(--grad-warm);
+  background: var(--grad-gold);
   color: #fff;
   border-radius: 14px;
   padding: 0.85rem 1.1rem;

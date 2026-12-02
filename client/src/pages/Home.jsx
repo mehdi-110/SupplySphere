@@ -28,6 +28,7 @@ export default function Home() {
     <div>
       <section className="hero">
         <div>
+          <span className="hero-badge">✨ Premium wholesale</span>
           <h1>
             Stationery, in bulk. <span className="hero-emoji">📦</span>
           </h1>
@@ -41,6 +42,12 @@ export default function Home() {
                 🚀 Join free
               </Link>
             )}
+          </div>
+          <div className="trust-row">
+            <span className="trust-pill">⭐⭐⭐⭐⭐ 4.9/5</span>
+            <span className="trust-pill">🔒 Secure checkout</span>
+            <span className="trust-pill">🚚 Fast delivery</span>
+            <span className="trust-pill">💳 Easy payment</span>
           </div>
           {isLoggedIn && user && user.status === "pending" && (
             <p className="notice">⏳ Approval pending — prices unlock soon.</p>
@@ -80,6 +87,7 @@ export default function Home() {
         </div>
       </div>
 
+      <p className="eyebrow">✨ Premium wholesale</p>
       <h2 className="section-title">🛍️ Shop by category</h2>
       <div className="category-grid">
         {CATEGORIES.map((category, i) => (
@@ -99,6 +107,7 @@ export default function Home() {
 
       <Recommendations />
 
+      <p className="eyebrow">✨ Why us</p>
       <h2 className="section-title">✨ Why SupplySphere</h2>
       <section className="features-grid">
         {FEATURES.map((feature, i) => (

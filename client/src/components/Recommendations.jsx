@@ -63,9 +63,16 @@ export default function Recommendations() {
                 <li>✅ {product.stock} in stock</li>
               </ul>
               {product.pricePerPack !== undefined && (
-                <p className="product-price">
-                  {formatMoney(product.pricePerPack)} <small>/ pack</small>
-                </p>
+                <>
+                  <p className="product-price">
+                    {formatMoney(product.pricePerPack)} <small>/ pack</small>
+                  </p>
+                  <p>
+                    <span className="badge gold-badge">
+                      💰 Save up to 10% in bulk
+                    </span>
+                  </p>
+                </>
               )}
               <p className="muted">💡 {reason}</p>
               <button
