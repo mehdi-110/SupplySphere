@@ -8,17 +8,20 @@
 // /supplier/analytics, /supplier/scan. All supplier routes need a
 // logged-in supplier; the server enforces the same rule on every
 // /api/admin route.
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   Clock,
   LayoutDashboard,
   LogIn,
   LogOut,
+  Menu,
   Package,
   Receipt,
   ShoppingBag,
   ShoppingCart,
   UserPlus,
+  X,
 } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider, useCart } from "./context/CartContext";
@@ -43,67 +46,157 @@ function Header() {
   const { user, isLoggedIn, logout } = useAuth();
   const { items } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const cartCount = items.reduce((sum, line) => sum + line.qtyPacks, 0);
 
+  // Close the mobile menu whenever the route changes.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
   function handleLogout() {
+    setMenuOpen(false);
     logout();
     navigate("/");
   }
 
+  // One link list drives both the desktop nav and the mobile menu,
+  // so they can never drift apart.
+  const links = [
+    { to: "/catalogue", label: "Catalogue", icon: ShoppingBag, show: true },
+    {
+      to: "/supplier",
+      label: "Supplier",
+      icon: LayoutDashboard,
+      show: isLoggedIn && user.role === "supplier",
+    },
+    {
+      to: "/orders",
+      label: "My orders",
+      icon: Package,
+      show: isLoggedIn && user.role === "buyer",
+    },
+    {
+      to: "/invoices",
+      label: "Invoices",
+      icon: Receipt,
+      show: isLoggedIn && user.role === "buyer",
+    },
+  ].filter((link) => link.show);
+
+  const cartLabel = (
+    <>
+      <ShoppingCart size={17} /> Cart{" "}
+      {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+    </>
+  );
+
+  const navLinkClass = ({ isActive }) =>
+    isActive ? "nav-link nav-active" : "nav-link";
+
   return (
     <header className="site-header">
-      <Link className="brand" to="/">
-        <img src="/logo.svg" alt="SupplySphere logo" className="brand-logo" />
-        <span>SupplySphere</span>
-      </Link>
-      <nav>
-        <Link to="/catalogue">
-          <ShoppingBag size={17} /> Catalogue
+      <div className="header-bar">
+        <Link className="brand" to="/" onClick={() => setMenuOpen(false)}>
+          <img src="/logo.svg" alt="SupplySphere logo" className="brand-logo" />
+          <span>SupplySphere</span>
         </Link>
-        {isLoggedIn && user.role === "supplier" && (
-          <Link to="/supplier">
-            <LayoutDashboard size={17} /> Supplier
+        <div className="header-mobile-actions">
+          <Link
+            className="header-cart-button"
+            to="/checkout"
+            aria-label={`Cart, ${cartCount} packs`}
+          >
+            <ShoppingCart size={20} />
+            {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
           </Link>
-        )}
-        {isLoggedIn && user.role === "buyer" && (
-          <Link to="/orders">
-            <Package size={17} /> My orders
-          </Link>
-        )}
-        {isLoggedIn && user.role === "buyer" && (
-          <Link to="/invoices">
-            <Receipt size={17} /> Invoices
-          </Link>
-        )}
-        <Link to="/checkout">
-          <ShoppingCart size={17} /> Cart{" "}
-          {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
-        </Link>
-        {isLoggedIn ? (
-          <>
-            <span className="header-user">
-              {user.businessName || user.name}
-              {user.status === "pending" && (
-                <span className="header-pending">
-                  <Clock size={13} /> Pending approval
-                </span>
-              )}
-            </span>
-            <button className="button button-link" type="button" onClick={handleLogout}>
-              <LogOut size={16} /> Log out
-            </button>
-          </>
-        ) : (
-          <>
-            <Link to="/login">
-              <LogIn size={17} /> Log in
+          <button
+            className="header-menu-button"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+        <nav className="header-nav" aria-label="Main navigation">
+          {links.map((link) => (
+            <NavLink key={link.to} to={link.to} className={navLinkClass}>
+              <link.icon size={17} /> {link.label}
+            </NavLink>
+          ))}
+          <NavLink to="/checkout" className={navLinkClass}>
+            {cartLabel}
+          </NavLink>
+          {isLoggedIn ? (
+            <>
+              <span className="header-user">
+                {user.businessName || user.name}
+                {user.status === "pending" && (
+                  <span className="header-pending">
+                    <Clock size={13} /> Pending approval
+                  </span>
+                )}
+              </span>
+              <button className="button button-link" type="button" onClick={handleLogout}>
+                <LogOut size={16} /> Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className={navLinkClass}>
+                <LogIn size={17} /> Log in
+              </NavLink>
+              <NavLink to="/register" className={navLinkClass}>
+                <UserPlus size={17} /> Register
+              </NavLink>
+            </>
+          )}
+        </nav>
+      </div>
+      {menuOpen && (
+        <nav id="mobile-nav" className="mobile-nav" aria-label="Mobile navigation">
+          {links.map((link) => (
+            <Link key={link.to} to={link.to} onClick={() => setMenuOpen(false)}>
+              <link.icon size={18} /> {link.label}
             </Link>
-            <Link to="/register">
-              <UserPlus size={17} /> Register
-            </Link>
-          </>
-        )}
-      </nav>
+          ))}
+          <Link to="/checkout" onClick={() => setMenuOpen(false)}>
+            {cartLabel}
+          </Link>
+          {isLoggedIn ? (
+            <>
+              <span className="mobile-nav-user">
+                {user.businessName || user.name}
+                {user.status === "pending" && (
+                  <span className="header-pending">
+                    <Clock size={13} /> Pending approval
+                  </span>
+                )}
+              </span>
+              <button
+                className="button button-link mobile-nav-logout"
+                type="button"
+                onClick={handleLogout}
+              >
+                <LogOut size={16} /> Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" onClick={() => setMenuOpen(false)}>
+                <LogIn size={18} /> Log in
+              </Link>
+              <Link to="/register" onClick={() => setMenuOpen(false)}>
+                <UserPlus size={18} /> Register
+              </Link>
+            </>
+          )}
+        </nav>
+      )}
     </header>
   );
 }

@@ -2068,3 +2068,365 @@ form textarea:focus {
     align-items: flex-start;
   }
 }
+
+/* ---------- mobile header & footer (Step 13) ---------- */
+/* No page-wide horizontal scroll: overflow-x: clip (unlike hidden)
+   does not create a scroll container, so the sticky header keeps
+   working. Images never overflow their container. */
+html,
+body {
+  overflow-x: clip;
+}
+
+img {
+  height: auto;
+}
+
+/* Header: a centered bar row (brand left, nav right) plus a gold
+   accent line under the whole header. The hamburger and the cart
+   button only exist on small screens; the desktop nav is hidden
+   there and the mobile menu takes over. */
+.site-header {
+  display: block;
+  padding: 0;
+  box-shadow: inset 0 -3px 0 var(--gold), 0 1px 8px rgba(16, 24, 40, 0.06);
+}
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0.65rem 1.5rem;
+}
+
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: auto;
+}
+
+.header-nav a,
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.header-nav a:hover,
+.nav-link:hover {
+  background: #eef2f7;
+  color: var(--navy);
+}
+
+.nav-active {
+  background: var(--gold-tint);
+  color: var(--navy);
+  box-shadow: inset 0 -3px 0 var(--gold);
+}
+
+.header-mobile-actions {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.header-cart-button,
+.header-menu-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.header-cart-button:hover,
+.header-menu-button:hover {
+  border-color: var(--gold);
+  background: var(--gold-tint);
+}
+
+.header-cart-button .cart-count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  border: 2px solid #fff;
+}
+
+/* Mobile menu: rendered only when open, hidden on desktop. */
+.mobile-nav {
+  display: none;
+}
+
+.mobile-nav-user {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.mobile-nav-logout {
+  justify-content: flex-start;
+  margin-top: 0.5rem;
+  min-height: 44px;
+}
+
+/* ---------- mobile header (tablets and phones) ---------- */
+@media (max-width: 860px) {
+  .header-bar {
+    padding: 0.6rem 1rem;
+  }
+
+  .brand {
+    font-size: 1.2rem;
+  }
+
+  .brand-logo {
+    height: 36px;
+    width: 36px;
+  }
+
+  .header-nav {
+    display: none;
+  }
+
+  .header-mobile-actions {
+    display: inline-flex;
+  }
+
+  .mobile-nav {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+    padding: 0.25rem 1rem 0.75rem;
+    animation: fadeUp 0.25s ease both;
+  }
+
+  .mobile-nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 48px;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    border-radius: 9px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .mobile-nav a:hover {
+    background: #eef2f7;
+    color: var(--navy);
+  }
+}
+
+/* ---------- mobile layout (phones) ---------- */
+@media (max-width: 760px) {
+  .container {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+
+  /* Category chips scroll horizontally instead of wrapping
+     into a tall stack. */
+  .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding: 0 1rem 0.35rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .product-card .button {
+    min-height: 44px;
+  }
+
+  .stat-strip,
+  .features-grid,
+  .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .hero-actions .button {
+    width: 100%;
+    justify-content: center;
+    min-height: 48px;
+  }
+
+  .trust-row {
+    gap: 0.4rem;
+  }
+
+  /* Tables scroll inside a bordered container instead of
+     pushing the whole page sideways. */
+  .table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--line);
+    max-width: 100%;
+  }
+
+  .chat-widget {
+    right: 0.75rem;
+    bottom: 0.75rem;
+  }
+
+  .button,
+  .auth-split .button {
+    min-height: 44px;
+  }
+}
+
+/* ---------- mobile footer + single column (small phones) ---------- */
+@media (max-width: 560px) {
+  .product-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 1.6rem 1.25rem;
+  }
+
+  .hero h1 {
+    font-size: 1.75rem;
+  }
+
+  .hero-visual img {
+    height: 160px;
+  }
+
+  .stat-strip,
+  .features-grid,
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Footer: stacked sections, each separated by a clear border,
+     gold underlines on the section headings. */
+  .footer-inner {
+    padding: 2rem 1rem 1.5rem;
+  }
+
+  .footer-newsletter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .footer-newsletter-form {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .footer-newsletter-form input,
+  .footer-newsletter-form .button {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .footer-trust {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+
+  .footer-trust-item {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .footer-col + .footer-col {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding-top: 1.4rem;
+  }
+
+  .footer-col h3 {
+    display: inline-block;
+    border-bottom: 2px solid rgba(251, 191, 36, 0.55);
+    padding-bottom: 0.5rem;
+  }
+
+  .footer-col > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .footer-socials a {
+    min-height: 44px;
+  }
+
+  .footer-bottom-inner {
+    align-items: center;
+    text-align: center;
+  }
+
+  .footer-legal {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem 1.4rem;
+  }
+
+  .footer-legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
