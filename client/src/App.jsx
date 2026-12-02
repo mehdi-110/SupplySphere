@@ -1,9 +1,13 @@
-// SupplySphere buyer frontend — routing and layout.
-// Routes: / (home), /catalogue, /login, /register, /checkout,
+// SupplySphere frontend — routing and layout.
+// Buyer routes: / (home), /catalogue, /login, /register, /checkout,
 // /orders, /orders/:id, /invoices. Checkout, orders and invoices need
 // a logged-in user; checkout additionally needs an approved business
 // account, because the server only accepts orders from approved buyers.
-// The supplier dashboard is a later step and is not routed here yet.
+// Supplier routes: /supplier, /supplier/buyers, /supplier/products,
+// /supplier/orders, /supplier/orders/:id, /supplier/invoices,
+// /supplier/analytics, /supplier/scan. All supplier routes need a
+// logged-in supplier; the server enforces the same rule on every
+// /api/admin route.
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider, useCart } from "./context/CartContext";
@@ -14,6 +18,13 @@ import Register from "./pages/Register";
 import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
 import Invoices from "./pages/Invoices";
+import SupplierDashboard from "./pages/supplier/Dashboard";
+import Buyers from "./pages/supplier/Buyers";
+import ProductsAdmin from "./pages/supplier/ProductsAdmin";
+import OrdersAdmin from "./pages/supplier/OrdersAdmin";
+import InvoicesAdmin from "./pages/supplier/InvoicesAdmin";
+import Analytics from "./pages/supplier/Analytics";
+import Scan from "./pages/supplier/Scan";
 
 function Header() {
   const { user, isLoggedIn, logout } = useAuth();
@@ -34,8 +45,11 @@ function Header() {
       </Link>
       <nav>
         <Link to="/catalogue">Catalogue</Link>
-        {isLoggedIn && <Link to="/orders">My orders</Link>}
-        {isLoggedIn && <Link to="/invoices">Invoices</Link>}
+        {isLoggedIn && user.role === "supplier" && (
+          <Link to="/supplier">Supplier dashboard</Link>
+        )}
+        {isLoggedIn && user.role === "buyer" && <Link to="/orders">My orders</Link>}
+        {isLoggedIn && user.role === "buyer" && <Link to="/invoices">Invoices</Link>}
         <Link to="/checkout">Cart ({cartCount} packs)</Link>
         {isLoggedIn ? (
           <>
@@ -62,6 +76,27 @@ function RequireLogin({ children }) {
   const { isLoggedIn, loading } = useAuth();
   if (loading) return <p>Loading...</p>;
   if (!isLoggedIn) return <Navigate to="/login" replace />;
+  return children;
+}
+
+function RequireSupplier({ children }) {
+  const { isSupplier, loading, user } = useAuth();
+  if (loading) return <p>Loading...</p>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isSupplier) {
+    return (
+      <div>
+        <h1>Supplier area</h1>
+        <p>
+          This area is for supplier staff only. Buyers use the catalogue,
+          their orders and their invoices instead.
+        </p>
+        <Link className="button" to="/catalogue">
+          Back to the catalogue
+        </Link>
+      </div>
+    );
+  }
   return children;
 }
 
@@ -128,6 +163,86 @@ export default function App() {
               element={
                 <RequireLogin>
                   <Invoices />
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <SupplierDashboard />
+                  </RequireSupplier>
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier/buyers"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <Buyers />
+                  </RequireSupplier>
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier/products"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <ProductsAdmin />
+                  </RequireSupplier>
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier/orders"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <OrdersAdmin />
+                  </RequireSupplier>
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier/orders/:id"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <OrdersAdmin />
+                  </RequireSupplier>
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier/invoices"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <InvoicesAdmin />
+                  </RequireSupplier>
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier/analytics"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <Analytics />
+                  </RequireSupplier>
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/supplier/scan"
+              element={
+                <RequireLogin>
+                  <RequireSupplier>
+                    <Scan />
+                  </RequireSupplier>
                 </RequireLogin>
               }
             />

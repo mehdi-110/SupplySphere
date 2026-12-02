@@ -14,6 +14,7 @@ const productRoutes = require("./routes/products");
 const orderRoutes = require("./routes/orders");
 const invoiceRoutes = require("./routes/invoices");
 const paymentRoutes = require("./routes/payments");
+const adminRoutes = require("./routes/admin");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -30,6 +31,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/admin", adminRoutes);
 
 // 404 for unknown API paths.
 app.use("/api", (req, res) => {

@@ -104,15 +104,22 @@ POST   /api/orders/:id/repeat Copy a past order at current prices
 GET    /api/invoices          Invoices for the buyer / all for supplier
 GET    /api/invoices/:id      One invoice
 POST   /api/payments          Record a payment (supplier only)
-GET    /api/admin/buyers      Pending buyers (supplier only)
+GET    /api/admin/dashboard   Counts, low stock and recent orders (supplier only)
+GET    /api/admin/buyers      Buyers by status, default pending (supplier only)
 POST   /api/admin/buyers/:id/approve  Approve a buyer (supplier only)
+POST   /api/admin/buyers/:id/reject   Reject a buyer (supplier only)
 GET    /api/admin/analytics   Sales analytics (supplier only)
 ```
 
 Exact routes and validation are defined in Step 2 with the models and auth.
 Implemented in Step 2: auth, products, orders (including repeat),
-invoices and payments routes; admin buyer-approval and analytics
-routes follow in a later step.
+invoices and payments routes. Implemented in Step 4: the admin routes
+above, plus the supplier dashboard pages in the React frontend
+(/supplier, /supplier/buyers, /supplier/products, /supplier/orders,
+/supplier/invoices, /supplier/analytics, /supplier/scan). The scan page
+uses the camera BarcodeDetector API when the browser provides it and
+falls back to typing a product ID or name; products have no separate
+barcode field yet, so a scanned code is a product ID.
 
 ## AI and chat services
 
