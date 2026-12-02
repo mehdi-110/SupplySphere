@@ -1152,6 +1152,39 @@ form textarea:focus {
   letter-spacing: -0.02em;
 }
 
+/* Step 15: Google Sign-In + email OTP. The Google button is rendered
+   by Google Identity Services; the wrapper only centres it. */
+.google-button-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 0.5rem 0;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.otp-input {
+  font-size: 1.4rem;
+  letter-spacing: 0.5rem;
+  text-align: center;
+  font-weight: 700;
+}
+
 /* ---------- cart / checkout ---------- */
 .cart-lines {
   list-style: none;
@@ -2171,11 +2204,8 @@ img {
   border: 2px solid #fff;
 }
 
-/* Mobile menu: rendered only when open, hidden on desktop.
-   Two-class selector: the base `.site-header nav` rule (one class +
-   one element) would otherwise beat a plain `.mobile-nav` rule and
-   show the panel on desktop too. */
-.site-header nav.mobile-nav {
+/* Mobile menu: rendered only when open, hidden on desktop. */
+.mobile-nav {
   display: none;
 }
 
@@ -2201,8 +2231,6 @@ img {
 @media (max-width: 860px) {
   .header-bar {
     padding: 0.6rem 1rem;
-    /* The bar itself must never wrap into a second row on a phone. */
-    flex-wrap: nowrap;
   }
 
   .brand {
@@ -2214,12 +2242,7 @@ img {
     width: 36px;
   }
 
-  /* Specificity fix (Step 15): the base rule `.site-header nav`
-     (one class + one element) beats a plain `.header-nav` rule
-     (one class), so on phones the desktop nav stayed visible and
-     wrapped into two rows inside the bar, squeezing the brand to
-     "Su..." and crowding the hamburger. A two-class selector wins. */
-  .site-header nav.header-nav {
+  .header-nav {
     display: none;
   }
 
@@ -2249,7 +2272,7 @@ img {
     color: #fbbf24;
   }
 
-  .site-header nav.mobile-nav {
+  .mobile-nav {
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--line);
