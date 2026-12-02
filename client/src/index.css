@@ -2602,3 +2602,132 @@ img {
     width: 30px;
   }
 }
+
+/* ---------- Step 16: payments (PayFast, JazzCash, Easypaisa) ---------- */
+/* Payment method cards: a bordered radio card per method, gold border
+   and tint when selected. The hidden radio keeps the card keyboard
+   accessible. */
+.payment-methods {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0.75rem 0;
+}
+
+.payment-method-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.payment-method-card:hover {
+  border-color: var(--gold);
+}
+
+.payment-method-card.selected {
+  border: 2px solid var(--gold);
+  box-shadow: var(--shadow);
+}
+
+.payment-method-card input[type="radio"] {
+  margin-top: 0.25rem;
+  accent-color: var(--navy);
+}
+
+.payment-method-icon {
+  color: var(--navy);
+  flex: 0 0 auto;
+  display: inline-flex;
+  margin-top: 0.1rem;
+}
+
+.payment-method-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.payment-method-text span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.checkout-payment {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  margin: 1rem 0;
+}
+
+.checkout-payment legend {
+  font-weight: 700;
+  color: var(--navy);
+  padding: 0 0.4rem;
+}
+
+.pay-for-order {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+  margin: 1.25rem 0;
+  box-shadow: var(--shadow);
+}
+
+.pay-for-order h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--navy);
+  margin-top: 0;
+}
+
+.payment-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.payment-actions label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.payment-actions input[type="text"] {
+  font: inherit;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.payment-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.hidden-form {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .payment-method-card {
+    padding: 0.8rem;
+  }
+}

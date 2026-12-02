@@ -2,11 +2,24 @@
 // the payment status of each invoice. Selecting an invoice loads its
 // detail from GET /api/invoices/:id. Payments recorded against the
 // order are shown from GET /api/payments, so the buyer can see how
-// much is paid and how much is still due.
+// much is paid and how much is still due. Only "recorded" and
+// "verified" payments count as paid — a "pending" manual or PayFast
+// payment is shown as pending until the supplier verifies it or
+// PayFast confirms it.
 import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle, Receipt } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CreditCard, LoaderCircle, Receipt } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 import { formatMoney } from "../utils/money";
+
+const COUNTED_STATUSES = ["recorded", "verified"];
+
+function orderIdOf(invoice) {
+  if (!invoice || !invoice.order) {
+    return null;
+  }
+  return typeof invoice.order === "object" ? invoice.order._id : invoice.order;
+}
 
 export default function Invoices() {
   const [invoices, setInvoices] = useState([]);
@@ -83,10 +96,9 @@ export default function Invoices() {
         </thead>
         <tbody>
           {invoices.map((invoice) => {
-            const paid = paymentsForInvoice(invoice._id).reduce(
-              (sum, p) => sum + Number(p.amount || 0),
-              0
-            );
+            const paid = paymentsForInvoice(invoice._id)
+              .filter((p) => COUNTED_STATUSES.includes(p.status))
+              .reduce((sum, p) => sum + Number(p.amount || 0), 0);
             return (
               <tr
                 key={invoice._id}
@@ -132,6 +144,13 @@ export default function Invoices() {
               Paid: {new Date(selected.paidAt).toLocaleDateString()}
             </p>
           )}
+          {selected.status !== "paid" && orderIdOf(selected) && (
+            <p>
+              <Link className="button" to={`/orders/${orderIdOf(selected)}?pay=1`}>
+                <CreditCard size={18} /> Pay now
+              </Link>
+            </p>
+          )}
           <h3>Payments on this invoice</h3>
           {paymentsForInvoice(selected._id).length === 0 ? (
             <p>No payments recorded yet.</p>
@@ -140,6 +159,8 @@ export default function Invoices() {
               {paymentsForInvoice(selected._id).map((payment) => (
                 <li key={payment._id}>
                   {formatMoney(payment.amount)} by {payment.method}
+                  {" — "}
+                  {payment.status}
                   {" — "}
                   {new Date(payment.paidAt).toLocaleDateString()}
                 </li>

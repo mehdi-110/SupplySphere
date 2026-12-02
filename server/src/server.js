@@ -22,6 +22,8 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json());
+// Form bodies: PayFast posts its IPN result as a form, not JSON.
+app.use(express.urlencoded({ extended: false }));
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "supplysphere-server" });

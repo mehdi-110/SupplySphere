@@ -1,8 +1,10 @@
-// Checkout page: reviews the cart, takes a shipping address and
-// places the order with POST /api/orders. The server re-checks stock
-// and MOQ for every line and prices lines at current prices, so a
-// 400 response here means the order could not be placed as built —
-// its message is shown and the cart is kept so the buyer can fix it.
+// Checkout page: reviews the cart, takes a shipping address, picks a
+// payment method and places the order with POST /api/orders. The
+// server re-checks stock and MOQ for every line and prices lines at
+// current prices, so a 400 response here means the order could not be
+// placed as built — its message is shown and the cart is kept so the
+// buyer can fix it. After the order is placed the buyer goes to the
+// order page, where the payment step for the chosen method is shown.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, LoaderCircle, ShoppingBag } from "lucide-react";
@@ -10,6 +12,7 @@ import api, { apiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import Cart from "../components/Cart";
+import PaymentMethodPicker from "../components/PaymentMethodPicker";
 
 export default function Checkout() {
   const { user } = useAuth();
@@ -18,6 +21,7 @@ export default function Checkout() {
   const [shippingAddress, setShippingAddress] = useState(
     (user && user.address) || ""
   );
+  const [paymentMethod, setPaymentMethod] = useState("payfast");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -32,9 +36,10 @@ export default function Checkout() {
           qtyPacks: line.qtyPacks,
         })),
         shippingAddress,
+        paymentMethod,
       });
       clearCart();
-      navigate(`/orders/${res.data._id}`);
+      navigate(`/orders/${res.data._id}?pay=1`);
     } catch (err) {
       setError(apiErrorMessage(err, "Checkout failed"));
     } finally {
@@ -70,6 +75,20 @@ export default function Checkout() {
             required
           />
         </label>
+        <fieldset className="checkout-payment">
+          <legend>Payment method</legend>
+          <PaymentMethodPicker
+            value={paymentMethod}
+            onChange={setPaymentMethod}
+            disabled={busy}
+          />
+          <p className="muted">
+            PayFast pays online by card, JazzCash, Easypaisa or bank
+            account. JazzCash, Easypaisa and bank transfer are paid
+            manually with a transaction ID. Cash on delivery is paid
+            when the order arrives.
+          </p>
+        </fieldset>
         <button className="button" type="submit" disabled={busy}>
           {busy ? (
             <>

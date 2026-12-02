@@ -4,7 +4,7 @@
 // current prices; the buyer can change quantities first — for example
 // more exercise-book packs — and the server re-checks stock and MOQ.
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CircleCheck,
@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 import OrderTimeline from "../components/OrderTimeline";
+import PayForOrder from "../components/PayForOrder";
+import { paymentMethodLabel } from "../components/PaymentMethodPicker";
 import { formatMoney } from "../utils/money";
 
 function orderTitle(order) {
@@ -39,6 +41,8 @@ function productId(item) {
 
 export default function Orders() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const paymentResult = searchParams.get("payment");
   const [orders, setOrders] = useState([]);
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -115,6 +119,16 @@ export default function Orders() {
         </p>
       )}
       {error && <p className="error">{error}</p>}
+      {paymentResult === "success" && (
+        <p className="notice">
+          <CircleCheck size={18} /> Payment received. Thank you.
+        </p>
+      )}
+      {paymentResult === "failed" && (
+        <p className="error">
+          The payment did not go through. You can try again below.
+        </p>
+      )}
 
       {!loading && !error && orders.length === 0 && (
         <div className="empty-state">
@@ -164,8 +178,25 @@ export default function Orders() {
                 {selected.status}
               </span>{" "}
               <CreditCard size={16} /> <strong>{selected.paymentStatus}</strong>
+              {selected.paymentMethod && (
+                <> ({paymentMethodLabel(selected.paymentMethod)})</>
+              )}
             </p>
             <OrderTimeline status={selected.status} />
+
+            {selected.paymentStatus !== "paid" &&
+              selected.status !== "cancelled" && (
+                <PayForOrder
+                  order={selected}
+                  onPaid={() => {
+                    loadOrders();
+                    api
+                      .get(`/orders/${selected._id}`)
+                      .then((res) => setSelected(res.data))
+                      .catch(() => {});
+                  }}
+                />
+              )}
 
             <table className="table">
               <thead>

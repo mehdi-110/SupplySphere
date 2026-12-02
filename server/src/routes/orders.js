@@ -96,12 +96,18 @@ router.post(
         req.body.items
       );
       const { bulkDiscount, total } = totals(subtotal, totalPacks);
+      const { isValidMethodId } = require("../services/paymentMethods");
+      const paymentMethod =
+        req.body.paymentMethod && isValidMethodId(req.body.paymentMethod)
+          ? req.body.paymentMethod
+          : null;
       const order = await Order.create({
         buyer: req.user._id,
         items: lines,
         subtotal,
         bulkDiscount,
         total,
+        paymentMethod,
         shippingAddress: req.body.shippingAddress || req.user.address || "",
       });
       return res.status(201).json(order);

@@ -93,6 +93,16 @@ const orderSchema = new mongoose.Schema(
       enum: ["unpaid", "paid", "partial"],
       default: "unpaid",
     },
+    // How the buyer chose to pay at checkout (see
+    // services/paymentMethods.js). "payfast" is the online gateway;
+    // "jazzcash" / "easypaisa" / "bank-transfer" are manual payments
+    // the buyer submits with a transaction ID; "cod" means cash on
+    // delivery. Null when the buyer did not pick one yet.
+    paymentMethod: {
+      type: String,
+      enum: ["payfast", "jazzcash", "easypaisa", "bank-transfer", "cod"],
+      default: null,
+    },
     shippingAddress: {
       type: String,
       trim: true,

@@ -37,8 +37,14 @@
 - Buyers can track orders
 - Buyers can view invoices
 - Buyers can check payment status
+- Pay online with PayFast (card, JazzCash, Easypaisa or bank account),
+  pay manually with JazzCash, Easypaisa or bank transfer (transaction
+  ID submitted for supplier verification), or pay cash on delivery
 - Repeat purchase: a school can copy last term's order, adjust the number
   of exercise-book packs and confirm it at current prices
+- Implemented in Step 16 (see `docs/PAYMENTS.md`). Stripe and PayPal
+  are not offered: Stripe does not support merchant accounts in
+  Pakistan and PayPal does not let Pakistani accounts receive payments.
 
 ### Supplier dashboard
 
