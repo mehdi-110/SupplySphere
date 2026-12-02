@@ -2171,8 +2171,11 @@ img {
   border: 2px solid #fff;
 }
 
-/* Mobile menu: rendered only when open, hidden on desktop. */
-.mobile-nav {
+/* Mobile menu: rendered only when open, hidden on desktop.
+   Two-class selector: the base `.site-header nav` rule (one class +
+   one element) would otherwise beat a plain `.mobile-nav` rule and
+   show the panel on desktop too. */
+.site-header nav.mobile-nav {
   display: none;
 }
 
@@ -2198,6 +2201,8 @@ img {
 @media (max-width: 860px) {
   .header-bar {
     padding: 0.6rem 1rem;
+    /* The bar itself must never wrap into a second row on a phone. */
+    flex-wrap: nowrap;
   }
 
   .brand {
@@ -2209,7 +2214,12 @@ img {
     width: 36px;
   }
 
-  .header-nav {
+  /* Specificity fix (Step 15): the base rule `.site-header nav`
+     (one class + one element) beats a plain `.header-nav` rule
+     (one class), so on phones the desktop nav stayed visible and
+     wrapped into two rows inside the bar, squeezing the brand to
+     "Su..." and crowding the hamburger. A two-class selector wins. */
+  .site-header nav.header-nav {
     display: none;
   }
 
@@ -2239,7 +2249,7 @@ img {
     color: #fbbf24;
   }
 
-  .mobile-nav {
+  .site-header nav.mobile-nav {
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--line);
