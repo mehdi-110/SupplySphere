@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import api, { apiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import Recommendations from "../components/Recommendations";
 import { CATEGORIES, categoryLabel, formatMoney } from "../utils/money";
 
 export default function Catalogue() {
@@ -90,6 +91,8 @@ export default function Catalogue() {
           </select>
         </label>
       </div>
+
+      <Recommendations />
 
       {loading && <p>Loading the catalogue...</p>}
       {error && <p className="error">{error}</p>}

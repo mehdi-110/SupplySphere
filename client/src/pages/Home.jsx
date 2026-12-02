@@ -2,6 +2,7 @@
 // catalogue, registration and login. It does not call the API.
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Recommendations from "../components/Recommendations";
 
 export default function Home() {
   const { isLoggedIn, user } = useAuth();
@@ -34,6 +35,8 @@ export default function Home() {
           </p>
         )}
       </section>
+
+      <Recommendations />
 
       <section className="features-grid">
         <div className="feature-card">

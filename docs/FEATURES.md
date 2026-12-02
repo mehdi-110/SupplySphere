@@ -56,24 +56,42 @@
 - Answers: order status, price, MOQ, stock and delivery questions
 - Hands over to a human supplier when it cannot answer
 - Custom chat widget as an alternative to the Chatwoot widget where needed
+- Implemented in Step 5: rule-based answers from the live database
+  first, Ollama free text second, human handover when it cannot
+  answer (`server/src/services/chatbot.js`, `POST /api/ai/chat`,
+  `client/src/components/ChatWidget.jsx`). See `docs/AI.md`.
 
 ### 3. AI Product Recommendations
 
 - Suggestions based on a buyer's past orders and buyer type
 - Example: a school that ordered exercise books last term sees them
   suggested again this term
+- Implemented in Step 5: local ranking from past orders, buyer type
+  and season, with Ollama only rewriting the one-line reason
+  (`server/src/services/recommendations.js`,
+  `GET /api/ai/recommendations`,
+  `client/src/components/Recommendations.jsx`).
 
 ### 6. Automated Invoices and Payment Reminders
 
 - An invoice is generated automatically when an order is placed or
   confirmed
 - Buyers are reminded automatically when a payment is due
+- Implemented in Step 5: confirming an order auto-creates its invoice
+  (`server/src/services/invoiceAutomation.js`, hooked into the order
+  status route), and `POST /api/ai/invoice-reminders/run` (supplier
+  only) marks overdue invoices and lists due-soon and overdue
+  reminders. Nothing is sent automatically yet — the supplier reviews
+  the lists first.
 
 ### AI Auto-Reorder
 
 - When stock of a product runs low, the system suggests a reorder to the
   supplier
 - The suggestion is based on past sales and current stock levels
+- Implemented in Step 5: `server/src/services/autoReorder.js`,
+  `GET /api/ai/reorder-suggestions` (supplier only). Suggestions only;
+  nothing is ordered automatically.
 
 ## Extra features
 
@@ -94,6 +112,10 @@
 - No paid WhatsApp Business API is used
 - Warning: whatsapp-web.js is unofficial and can get a number banned.
   Use a separate test number for the demo, never a personal main number.
+- Implemented in Step 5: `server/src/services/whatsapp.js` (only starts
+  when `WHATSAPP_ENABLED=true`, QR login once), hooked into the order
+  status route for confirmed, shipped and delivered messages. See
+  `docs/WHATSAPP.md`.
 
 ### Supplier Analytics Dashboard
 

@@ -15,6 +15,7 @@ const orderRoutes = require("./routes/orders");
 const invoiceRoutes = require("./routes/invoices");
 const paymentRoutes = require("./routes/payments");
 const adminRoutes = require("./routes/admin");
+const aiRoutes = require("./routes/ai");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -32,6 +33,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/ai", aiRoutes);
 
 // 404 for unknown API paths.
 app.use("/api", (req, res) => {
@@ -50,6 +52,11 @@ async function start() {
     process.exit(1);
   }
   await mongoose.connect(process.env.MONGODB_URI);
+  // WhatsApp notifications start only when WHATSAPP_ENABLED=true
+  // (see services/whatsapp.js). A failed start never blocks the server.
+  require("./services/whatsapp")
+    .init()
+    .catch((err) => console.error("WhatsApp init failed:", err.message));
   app.listen(PORT, () => {
     console.log(`SupplySphere server listening on port ${PORT}`);
   });

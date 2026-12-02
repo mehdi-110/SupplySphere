@@ -245,6 +245,22 @@ router.patch(
       }
       order.status = status;
       await order.save();
+      // Step 5 automation (best effort — never fail the status change):
+      // confirming an order auto-creates its invoice, and confirming,
+      // shipping or delivering sends the buyer a WhatsApp notification.
+      try {
+        if (status === "confirmed") {
+          const { createInvoiceForOrder } = require("../services/invoiceAutomation");
+          await createInvoiceForOrder(order._id);
+        }
+        if (["confirmed", "shipped", "delivered"].includes(status)) {
+          const whatsapp = require("../services/whatsapp");
+          const populated = await Order.findById(order._id).populate("buyer", "phone");
+          await whatsapp.sendOrderNotification(populated, status);
+        }
+      } catch (err) {
+        console.error("Step 5 automation failed for order", order._id, err.message);
+      }
       return res.json(order);
     } catch (err) {
       return res.status(500).json({ error: "Failed to update order status" });

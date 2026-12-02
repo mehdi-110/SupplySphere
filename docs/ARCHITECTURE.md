@@ -30,6 +30,7 @@ server/                 # Express.js backend
     server.js           # (Step 2+)
     models/             # Mongoose models (Step 2)
     routes/             # API routes (Step 2+)
+    services/           # AI, WhatsApp and automation (Step 5)
     middleware/         # auth, error handling (Step 2+)
 docs/                   # Feature, architecture and setup docs
 nginx/                  # Nginx server block for ss.labthrust.com
@@ -109,6 +110,11 @@ GET    /api/admin/buyers      Buyers by status, default pending (supplier only)
 POST   /api/admin/buyers/:id/approve  Approve a buyer (supplier only)
 POST   /api/admin/buyers/:id/reject   Reject a buyer (supplier only)
 GET    /api/admin/analytics   Sales analytics (supplier only)
+GET    /api/ai/status         Ollama + WhatsApp availability
+POST   /api/ai/chat           Chat with the support assistant (public, rate-limited)
+GET    /api/ai/recommendations  Product recommendations (approved buyer only)
+GET    /api/ai/reorder-suggestions  Low-stock reorder suggestions (supplier only)
+POST   /api/ai/invoice-reminders/run  Mark overdue invoices, list reminders (supplier only)
 ```
 
 Exact routes and validation are defined in Step 2 with the models and auth.
@@ -132,6 +138,16 @@ barcode field yet, so a scanned code is a product ID.
 - **whatsapp-web.js** runs as a small Node service. It sends order
   confirmation, dispatch and delivery messages. It logs in by scanning a
   QR code once, from a separate test number.
+
+Implemented in Step 5 (`server/src/services/`): `ollama.js` (local
+Ollama client, fails soft), `chatbot.js` (rule-based answers from the
+database first, Ollama free text second, human handover), 
+`recommendations.js` (local ranking from past orders, buyer type and
+season), `invoiceAutomation.js` (auto-invoice on order confirm, 
+overdue marking, reminder lists) and `autoReorder.js` (low-stock
+suggestions from 30 days of sales). `whatsapp.js` wraps
+whatsapp-web.js and only starts when `WHATSAPP_ENABLED=true`.
+See `docs/AI.md` and `docs/WHATSAPP.md`.
 
 ## Deployment plan
 

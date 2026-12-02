@@ -1,0 +1,127 @@
+// WhatsApp order notifications via whatsapp-web.js.
+//
+// Library: whatsapp-web.js (free, open source, ~22.9k GitHub stars).
+// It drives WhatsApp Web through a headless browser, so it logs in by
+// scanning a QR code once, exactly like WhatsApp Web on a computer.
+//
+// WARNING — read this before enabling it:
+//   whatsapp-web.js is UNOFFICIAL. It is not the WhatsApp Business API
+//   and it is not approved by Meta. Using it can get the number banned.
+//   Use a SEPARATE TEST NUMBER for the demo, never a personal main
+//   number, and keep the message volume low (order events only).
+//
+// The client is NOT started automatically. It only starts when
+// WHATSAPP_ENABLED=true in the environment, and the whatsapp-web.js
+// package is required lazily inside init(), so the server starts and
+// runs normally when the feature is off or the package is missing.
+//
+// Messages are plain text, one per order event:
+//   confirmed — "Your SupplySphere order ... is confirmed."
+//   shipped   — "... has been shipped."
+//   delivered — "... has been delivered."
+// Each message links the buyer back to the order tracking page.
+
+let client = null;
+let ready = false;
+let starting = false;
+
+function isEnabled() {
+  return process.env.WHATSAPP_ENABLED === "true";
+}
+
+function getStatus() {
+  return { enabled: isEnabled(), ready, starting };
+}
+
+function orderMessage(order, event) {
+  const verbs = {
+    confirmed: "is confirmed",
+    shipped: "has been shipped",
+    delivered: "has been delivered",
+  };
+  const verb = verbs[event] || `is now ${event}`;
+  return (
+    `SupplySphere: your order ${order._id} ${verb}. ` +
+    `Total: ${order.total}. ` +
+    `Track it here: https://ss.labthrust.com/orders/${order._id}`
+  );
+}
+
+// Start the WhatsApp client. Prints the QR code to the terminal on
+// first login (qrcode-terminal); the session is then saved to
+// WHATSAPP_SESSION_PATH (default ./.wwebjs_auth) so the QR scan is
+// only needed once. Safe to call repeatedly: it starts at most once.
+async function init() {
+  if (!isEnabled() || client || starting) {
+    return getStatus();
+  }
+  starting = true;
+  try {
+    // Lazy require: the server must start even if whatsapp-web.js is
+    // not installed (feature off by default).
+    const { Client, LocalAuth } = require("whatsapp-web.js");
+    const qrcode = require("qrcode-terminal");
+    client = new Client({
+      authStrategy: new LocalAuth({
+        dataPath: process.env.WHATSAPP_SESSION_PATH || "./.wwebjs_auth",
+      }),
+      puppeteer: { args: ["--no-sandbox", "--disable-setuid-sandbox"] },
+    });
+    client.on("qr", (qr) => {
+      console.log("WhatsApp QR code — scan it with the test number:");
+      qrcode.generate(qr, { small: true });
+    });
+    client.on("ready", () => {
+      ready = true;
+      starting = false;
+      console.log("WhatsApp client is ready.");
+    });
+    client.on("auth_failure", (msg) => {
+      console.error("WhatsApp auth failed:", msg);
+      ready = false;
+      starting = false;
+    });
+    client.on("disconnected", () => {
+      ready = false;
+      starting = false;
+      client = null;
+    });
+    await client.initialize();
+  } catch (err) {
+    console.error("WhatsApp client failed to start:", err.message);
+    client = null;
+    ready = false;
+    starting = false;
+  }
+  return getStatus();
+}
+
+// Send one order notification. `order` must have _id, total and a
+// populated buyer with a phone number. Returns
+// { sent: true } on success, or { sent: false, reason } when the
+// client is off, not ready, or the buyer has no phone number.
+// Never throws.
+async function sendOrderNotification(order, event) {
+  if (!isEnabled()) {
+    return { sent: false, reason: "whatsapp-disabled" };
+  }
+  if (!ready || !client) {
+    return { sent: false, reason: "whatsapp-not-ready" };
+  }
+  const phone = order && order.buyer && order.buyer.phone;
+  if (!phone) {
+    return { sent: false, reason: "no-phone-number" };
+  }
+  const digits = String(phone).replace(/\D/g, "");
+  if (digits.length < 10) {
+    return { sent: false, reason: "invalid-phone-number" };
+  }
+  try {
+    await client.sendMessage(`${digits}@c.us`, orderMessage(order, event));
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, reason: err.message };
+  }
+}
+
+module.exports = { init, getStatus, sendOrderNotification, orderMessage, isEnabled };
