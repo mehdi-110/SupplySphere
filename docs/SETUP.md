@@ -32,7 +32,7 @@ Edit `server/.env` and set the values below. Do not commit the real
 | `JWT_EXPIRES_IN` | `7d` | Token lifetime |
 | `CLIENT_URL` | `http://localhost:5173` | Frontend origin for CORS |
 | `OLLAMA_URL` | `http://localhost:11434` | Local Ollama, optional for dev |
-| `CHATWOOT_URL` | `https://chat.140.245.226.173.nip.io` | Live Chatwoot URL, shown by `GET /api/ai/status` |
+| `CHATWOOT_URL` | `https://chat.labthrust.com` | Live Chatwoot URL, shown by `GET /api/ai/status` |
 
 ```bash
 npm install

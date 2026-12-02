@@ -71,13 +71,8 @@ own compose file so the SupplySphere stack is untouched:
   password only on the VPS in `chatwoot/.admin-credentials`)
 - Website inbox: "SupplySphere Website" (inbox 1, website
   `https://ss.labthrust.com`), widget token in `client/index.html`
-- Chatwoot URL: `https://chat.140.245.226.173.nip.io` (Nginx +
-  Let's Encrypt). Canonical URL `https://chat.ss.labthrust.com` is
-  ready in Nginx and needs only a Cloudflare A record
-  (`chat` -> `140.245.226.173`, DNS only) plus
-  `sudo certbot --nginx -d chat.ss.labthrust.com`; then change
-  `FRONTEND_URL` in `chatwoot/.env`, the widget `BASE_URL` and
-  `CHATWOOT_URL`, and restart the stack. See `chatwoot/README.md`.
+- Chatwoot URL: `https://chat.labthrust.com` (Nginx +
+  Let's Encrypt, live since 2026-12-02). See `chatwoot/README.md`.
 
 How the chat works: the custom chat widget
 (`client/src/components/ChatWidget.jsx`) is the first responder —

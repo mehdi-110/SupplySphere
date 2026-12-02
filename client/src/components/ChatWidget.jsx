@@ -51,7 +51,7 @@ export default function ChatWidget() {
       }
       window.$chatwoot.toggle("open");
     } else {
-      window.open("https://chat.140.245.226.173.nip.io", "_blank", "noopener");
+      window.open("https://chat.labthrust.com", "_blank", "noopener");
     }
   }
 

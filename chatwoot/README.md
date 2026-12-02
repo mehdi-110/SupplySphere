@@ -20,21 +20,22 @@ volumes and network. Nothing in the main stack is changed to run it.
 
 ## Public URL
 
-- Live now: `https://chat.140.245.226.173.nip.io` (Nginx + Let's
-  Encrypt, see `/etc/nginx/sites-available/chatwoot` on the VPS).
-- Canonical URL: `https://chat.ss.labthrust.com`. It is ready in Nginx
-  (`/etc/nginx/sites-available/chat.ss.labthrust.com`) and needs only:
+- Live now: `https://chat.labthrust.com` (Nginx + Let's
+  Encrypt, see `/etc/nginx/sites-available/chat.labthrust.com` on the VPS).
+  The old `chat.140.245.226.173.nip.io` address is kept as a fallback.
+- Canonical URL: `https://chat.labthrust.com`. It is ready in Nginx
+  (`/etc/nginx/sites-available/chat.labthrust.com`) and needs only:
   1. Cloudflare A record: `chat` -> `140.245.226.173`, DNS only
      (grey cloud) while setting up SSL.
-  2. `sudo certbot --nginx -d chat.ss.labthrust.com`
+  2. `sudo certbot --nginx -d chat.labthrust.com`
   3. Change `FRONTEND_URL` in `chatwoot/.env` to
-     `https://chat.ss.labthrust.com`, change the widget `BASE_URL` in
+     `https://chat.labthrust.com`, change the widget `BASE_URL` in
      `client/index.html` and `CHATWOOT_URL` in the main `.env` to the
      same URL, rebuild the client and restart the Chatwoot stack:
      `docker compose -f docker-compose.chatwoot.yml up -d --force-recreate rails sidekiq`
      plus `docker compose up -d --build client` in `/opt/supplysphere`.
-  4. Do not remove the nip.io Nginx block until the new URL is
-     verified live.
+  4. The new URL is verified live (2026-12-02); the nip.io
+     Nginx block is kept as a fallback.
 
 ## Accounts and inbox
 
