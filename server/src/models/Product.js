@@ -36,6 +36,14 @@ const productSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    // Photo URL for the product (Unsplash). The frontend shows this
+    // photo on the product card; if it is empty the frontend falls
+    // back to the category photo, then to a gradient + emoji.
+    imageUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     // Number of units in one pack, e.g. 12 copies per pack.
     packSize: {
       type: Number,

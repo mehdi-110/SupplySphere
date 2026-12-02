@@ -44,8 +44,7 @@ export default function Checkout() {
   if (items.length === 0) {
     return (
       <div>
-        <h1>Checkout</h1>
-        <p>Your cart is empty, so there is nothing to check out.</p>
+        <h1 className="page-title">✅ <span className="grad-text">Checkout</span></h1>
         <Cart />
       </div>
     );
@@ -53,12 +52,7 @@ export default function Checkout() {
 
   return (
     <div>
-      <h1>Checkout</h1>
-      <p>
-        Review your order below. Prices are charged at current prices and
-        the server checks stock and minimum quantities again before the
-        order is placed.
-      </p>
+      <h1 className="page-title">✅ <span className="grad-text">Checkout</span></h1>
       {error && <p className="error">{error}</p>}
       <Cart showCheckoutLink={false} />
       <form onSubmit={handleSubmit} className="checkout-form">
@@ -72,7 +66,7 @@ export default function Checkout() {
           />
         </label>
         <button className="button" type="submit" disabled={busy}>
-          {busy ? "Placing order..." : "Place order"}
+          {busy ? "⏳ Placing..." : "🚀 Place order"}
         </button>
       </form>
     </div>

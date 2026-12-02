@@ -12,10 +12,12 @@ export default function Cart({ showCheckoutLink = true }) {
 
   if (items.length === 0) {
     return (
-      <div className="cart-empty">
-        <p>Your cart is empty.</p>
+      <div className="empty-state">
+        <span className="empty-emoji">🛒</span>
+        <h3>Your cart is empty</h3>
+        <p>Add some packs first.</p>
         <Link className="button" to="/catalogue">
-          Browse the catalogue
+          🛍️ Browse the catalogue
         </Link>
       </div>
     );
@@ -27,7 +29,7 @@ export default function Cart({ showCheckoutLink = true }) {
         {items.map((line) => (
           <li className="cart-line" key={line.product._id}>
             <div>
-              <strong>{line.product.name}</strong>
+              <strong>📦 {line.product.name}</strong>
               <p className="muted">
                 {formatMoney(line.product.pricePerPack)} per pack, pack of{" "}
                 {line.product.packSize}, MOQ {line.product.moq} packs
@@ -54,16 +56,22 @@ export default function Cart({ showCheckoutLink = true }) {
                 type="button"
                 onClick={() => removeFromCart(line.product._id)}
               >
-                Remove
+                ❌ Remove
               </button>
             </div>
           </li>
         ))}
       </ul>
 
+      {totals.discount > 0 && (
+        <div className="savings-banner">
+          🎉 You saved {formatMoney(totals.discount)} with bulk discount!
+        </div>
+      )}
+
       <div className="cart-totals">
         <p>
-          <span>Total packs</span>
+          <span>📦 Total packs</span>
           <span>{totals.totalPacks}</span>
         </p>
         <p>
@@ -72,13 +80,13 @@ export default function Cart({ showCheckoutLink = true }) {
         </p>
         <p>
           <span>
-            Bulk discount ({Math.round(totals.rate * 100)}%)
+            💰 Bulk discount ({Math.round(totals.rate * 100)}%)
           </span>
           <span>-{formatMoney(totals.discount)}</span>
         </p>
         {totals.rate === 0 && totals.totalPacks > 0 && (
           <p className="muted">
-            Add {50 - totals.totalPacks} more packs to unlock 5% off, or{" "}
+            ➕ Add {50 - totals.totalPacks} more packs for 5% off, or{" "}
             {100 - totals.totalPacks} more for 10% off.
           </p>
         )}
@@ -90,7 +98,7 @@ export default function Cart({ showCheckoutLink = true }) {
 
       {showCheckoutLink && (
         <Link className="button" to="/checkout">
-          Go to checkout
+          ✅ Go to checkout
         </Link>
       )}
     </div>

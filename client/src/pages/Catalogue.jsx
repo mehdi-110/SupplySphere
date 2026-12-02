@@ -3,18 +3,25 @@
 // staff, so this page must never invent a price: when pricePerPack is
 // missing it says so plainly. Adding to the cart is only possible for
 // approved buyers, and the quantity always starts at the MOQ.
+// Visual first: real product photos, emoji category chips, badges —
+// no long descriptions.
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import api, { apiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import Recommendations from "../components/Recommendations";
-import { CATEGORIES, categoryLabel, formatMoney } from "../utils/money";
+import ProductImage from "../components/ProductImage";
+import { CATEGORIES, categoryEmoji, categoryLabel, formatMoney } from "../utils/money";
 
 export default function Catalogue() {
   const { isApprovedBuyer, isLoggedIn, user } = useAuth();
   const { addToCart, items } = useCart();
+  const [searchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(
+    searchParams.get("category") || "all"
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [addedId, setAddedId] = useState(null);
@@ -59,89 +66,106 @@ export default function Catalogue() {
 
   return (
     <div>
-      <h1>Catalogue</h1>
+      <h1 className="page-title">
+        🛍️ <span className="grad-text">Catalogue</span>
+      </h1>
       {!isLoggedIn && (
-        <p className="notice">
-          You can browse the catalogue without an account. Log in with an
-          approved business account to see wholesale prices and order.
-        </p>
+        <p className="notice">🔒 Log in with an approved business account to see prices &amp; order.</p>
       )}
       {isLoggedIn && user && user.status === "pending" && (
-        <p className="notice">
-          Your business account is pending approval. Wholesale prices and
-          ordering unlock once the supplier approves it.
-        </p>
+        <p className="notice">⏳ Approval pending — prices unlock soon.</p>
       )}
       {isLoggedIn && user && user.status === "rejected" && (
-        <p className="error">
-          Your business account was not approved. Please contact the supplier.
-        </p>
+        <p className="error">❌ Account not approved — contact the supplier.</p>
       )}
 
-      <div className="filter-row">
-        <label>
-          Category
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="all">All categories</option>
-            {availableCategories.map((c) => (
-              <option key={c} value={c}>
-                {categoryLabel(c)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="chip-row" role="group" aria-label="Filter by category">
+        <button
+          type="button"
+          className={`chip ${category === "all" ? "chip-active" : ""}`}
+          onClick={() => setCategory("all")}
+        >
+          ✨ All
+        </button>
+        {availableCategories.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className={`chip ${category === c ? "chip-active" : ""}`}
+            onClick={() => setCategory(c)}
+          >
+            {categoryEmoji(c)} {categoryLabel(c)}
+          </button>
+        ))}
       </div>
 
       <Recommendations />
 
-      {loading && <p>Loading the catalogue...</p>}
+      {loading && (
+        <div className="product-grid" aria-label="Loading catalogue">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="skeleton" />
+          ))}
+        </div>
+      )}
       {error && <p className="error">{error}</p>}
       {!loading && !error && products.length === 0 && (
-        <p>No products in this category yet.</p>
+        <div className="empty-state">
+          <span className="empty-emoji">📭</span>
+          <h3>Nothing here yet</h3>
+          <p>Try another category.</p>
+        </div>
       )}
 
       <div className="product-grid">
-        {products.map((product) => {
+        {products.map((product, index) => {
           const inCart = cartQty(product._id);
           const canOrder = isApprovedBuyer;
+          const lowStock = product.stock <= 10;
           return (
-            <article className="product-card" key={product._id}>
-              <p className="product-category">{categoryLabel(product.category)}</p>
-              <h3>{product.name}</h3>
-              <p>{product.description}</p>
-              <ul className="product-facts">
-                <li>Pack size: {product.packSize} units</li>
-                <li>Stock: {product.stock} packs</li>
-                <li>Minimum order: {product.moq} packs</li>
-              </ul>
-              {product.pricePerPack !== undefined ? (
-                <p className="product-price">
-                  {formatMoney(product.pricePerPack)} per pack
+            <article
+              className="product-card"
+              key={product._id}
+              style={{ animationDelay: `${Math.min(index, 5) * 0.06}s` }}
+            >
+              <ProductImage product={product} />
+              <div className="product-body">
+                <p className="product-category">
+                  {categoryEmoji(product.category)} {categoryLabel(product.category)}
                 </p>
-              ) : (
-                <p className="product-price-hidden">
-                  Login and get approved to see the wholesale price.
-                </p>
-              )}
-              {canOrder ? (
-                <button
-                  className="button"
-                  type="button"
-                  disabled={product.stock < product.moq}
-                  onClick={() => handleAdd(product)}
-                >
-                  {product.stock < product.moq
-                    ? "Out of stock"
-                    : addedId === product._id
-                      ? "Added to cart"
-                      : `Add ${product.moq} packs to cart`}
-                </button>
-              ) : (
-                <p className="muted">
-                  Ordering needs an approved business account.
-                </p>
-              )}
-              {inCart > 0 && <p className="muted">In your cart: {inCart} packs</p>}
+                <h3>{product.name}</h3>
+                <ul className="product-facts">
+                  <li>📦 Pack of {product.packSize}</li>
+                  <li>🔢 MOQ {product.moq}</li>
+                  <li>
+                    {lowStock ? "⚠️" : "✅"} {product.stock} in stock
+                  </li>
+                </ul>
+                {product.pricePerPack !== undefined ? (
+                  <p className="product-price">
+                    {formatMoney(product.pricePerPack)} <small>/ pack</small>
+                  </p>
+                ) : (
+                  <p className="product-price-hidden">🔒 Login to see price</p>
+                )}
+                {canOrder ? (
+                  <button
+                    className="button"
+                    type="button"
+                    disabled={product.stock < product.moq}
+                    onClick={() => handleAdd(product)}
+                  >
+                    {product.stock < product.moq
+                      ? "😔 Out of stock"
+                      : addedId === product._id
+                        ? "✅ Added!"
+                        : `🛒 Add ${product.moq} packs`}
+                  </button>
+                ) : (
+                  <p className="muted">🔒 Approved account needed to order.</p>
+                )}
+                {inCart > 0 && <p className="muted">🛒 In cart: {inCart} packs</p>}
+              </div>
             </article>
           );
         })}

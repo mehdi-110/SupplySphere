@@ -11,11 +11,19 @@ const STEP_LABELS = {
   delivered: "Delivered",
 };
 
+const STEP_EMOJIS = {
+  pending: "📝",
+  confirmed: "✅",
+  packed: "📦",
+  shipped: "🚚",
+  delivered: "🎉",
+};
+
 export default function OrderTimeline({ status }) {
   if (status === "cancelled") {
     return (
       <div className="timeline">
-        <p className="error">This order was cancelled.</p>
+        <p className="error">❌ This order was cancelled.</p>
       </div>
     );
   }
@@ -35,7 +43,9 @@ export default function OrderTimeline({ status }) {
                 : "timeline-step"
           }
         >
-          <span className="timeline-dot" aria-hidden="true" />
+          <span className="timeline-emoji" aria-hidden="true">
+            {STEP_EMOJIS[step]}
+          </span>
           <span>{STEP_LABELS[step]}</span>
         </li>
       ))}

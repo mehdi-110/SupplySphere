@@ -26,38 +26,44 @@ export default function Login() {
   }
 
   return (
-    <div className="form-page">
-      <h1>Log in</h1>
-      <p>Log in to your SupplySphere business account.</p>
-      {error && <p className="error">{error}</p>}
-      <form onSubmit={handleSubmit}>
-        <label>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-          />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-          />
-        </label>
-        <button className="button" type="submit" disabled={busy}>
-          {busy ? "Logging in..." : "Log in"}
-        </button>
-      </form>
-      <p>
-        No business account yet? <Link to="/register">Register one</Link>.
-      </p>
+    <div className="auth-split">
+      <div className="auth-visual">
+        <span className="auth-emoji">👋</span>
+        <h2>Welcome back!</h2>
+        <p>📦 Wholesale stationery, one click away.</p>
+      </div>
+      <div className="auth-form">
+        <h1>🔑 Log in</h1>
+        {error && <p className="error">{error}</p>}
+        <form onSubmit={handleSubmit}>
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+            />
+          </label>
+          <button className="button" type="submit" disabled={busy}>
+            {busy ? "⏳ Logging in..." : "🚀 Log in"}
+          </button>
+        </form>
+        <p>
+          No account yet? <Link to="/register">Register →</Link>
+        </p>
+      </div>
     </div>
   );
 }

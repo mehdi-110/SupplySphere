@@ -17,11 +17,15 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const Product = require("../models/Product");
 
+const UNSPLASH = (id) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=80`;
+
 const SAMPLE_PRODUCTS = [
   {
     name: "Mathematics Textbook Grade 5",
     category: "schoolbooks",
     description: "Grade 5 mathematics textbook, single copy per pack.",
+    imageUrl: UNSPLASH("photo-1497633762265-9d179a990aa6"),
     packSize: 1,
     pricePerPack: 450,
     stock: 200,
@@ -31,6 +35,7 @@ const SAMPLE_PRODUCTS = [
     name: "English Workbook Grade 5",
     category: "schoolbooks",
     description: "Grade 5 English workbook, single copy per pack.",
+    imageUrl: UNSPLASH("photo-1457369804613-52c61a468e7d"),
     packSize: 1,
     pricePerPack: 380,
     stock: 150,
@@ -40,6 +45,7 @@ const SAMPLE_PRODUCTS = [
     name: "Exercise Book (Copy) 100 Pages",
     category: "exercise-books",
     description: "Ruled exercise book, 100 pages, pack of 12.",
+    imageUrl: UNSPLASH("photo-1517842645767-c639042777db"),
     packSize: 12,
     pricePerPack: 720,
     stock: 500,
@@ -49,6 +55,7 @@ const SAMPLE_PRODUCTS = [
     name: "Exercise Book (Copy) 200 Pages",
     category: "exercise-books",
     description: "Ruled exercise book, 200 pages, pack of 12.",
+    imageUrl: UNSPLASH("photo-1531346878377-a5be20888e57"),
     packSize: 12,
     pricePerPack: 1080,
     stock: 400,
@@ -58,6 +65,7 @@ const SAMPLE_PRODUCTS = [
     name: "Spiral Notebook A4",
     category: "notebooks",
     description: "Spiral notebook, A4, pack of 6.",
+    imageUrl: UNSPLASH("photo-1476275466078-4007374efbbe"),
     packSize: 6,
     pricePerPack: 540,
     stock: 300,
@@ -67,6 +75,7 @@ const SAMPLE_PRODUCTS = [
     name: "Ballpoint Pen Blue",
     category: "writing-materials",
     description: "Ballpoint pen, blue ink, pack of 50.",
+    imageUrl: UNSPLASH("photo-1585336261022-680e295ce3fe"),
     packSize: 50,
     pricePerPack: 650,
     stock: 1000,
@@ -76,6 +85,7 @@ const SAMPLE_PRODUCTS = [
     name: "Photocopy Paper A4 80gsm",
     category: "paper",
     description: "A4 photocopy paper, 80gsm, ream of 500 sheets.",
+    imageUrl: UNSPLASH("photo-1586075010923-2dd4570fb338"),
     packSize: 1,
     pricePerPack: 850,
     stock: 250,
@@ -85,6 +95,7 @@ const SAMPLE_PRODUCTS = [
     name: "Lever Arch File A4",
     category: "filing",
     description: "Lever arch file, A4, pack of 10.",
+    imageUrl: UNSPLASH("photo-1454165804606-c3d57bc86b40"),
     packSize: 10,
     pricePerPack: 1400,
     stock: 120,
@@ -94,6 +105,7 @@ const SAMPLE_PRODUCTS = [
     name: "Watercolour Paint Set 12",
     category: "art-materials",
     description: "Watercolour paint set, 12 colours, pack of 12.",
+    imageUrl: UNSPLASH("photo-1513364776144-60967b0f800f"),
     packSize: 12,
     pricePerPack: 960,
     stock: 80,
@@ -103,6 +115,7 @@ const SAMPLE_PRODUCTS = [
     name: "Pencil HB",
     category: "writing-materials",
     description: "HB pencil, pack of 12.",
+    imageUrl: UNSPLASH("photo-1452860606245-08befc0ff44b"),
     packSize: 12,
     pricePerPack: 180,
     stock: 800,

@@ -4,17 +4,45 @@
 // PUT /api/products/:id and DELETE /api/products/:id (which hides it).
 import { useCallback, useEffect, useState } from "react";
 import api, { apiErrorMessage } from "../../api/client";
-import { CATEGORIES, categoryLabel, formatMoney } from "../../utils/money";
+import {
+  CATEGORIES,
+  categoryEmoji,
+  categoryGradient,
+  categoryLabel,
+  formatMoney,
+} from "../../utils/money";
 
 const EMPTY_FORM = {
   name: "",
   category: "schoolbooks",
   description: "",
+  imageUrl: "",
   packSize: 12,
   pricePerPack: 0,
   stock: 0,
   moq: 1,
 };
+
+function ProductThumb({ product }) {
+  const [failed, setFailed] = useState(false);
+  const src = product.imageUrl || "";
+  if (!src || failed) {
+    return (
+      <span className={`table-thumb-fallback ${categoryGradient(product.category)}`}>
+        {categoryEmoji(product.category)}
+      </span>
+    );
+  }
+  return (
+    <img
+      className="table-thumb"
+      src={src}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export default function ProductsAdmin() {
   const [products, setProducts] = useState([]);
@@ -37,6 +65,7 @@ export default function ProductsAdmin() {
           initial[product._id] = {
             stock: product.stock,
             pricePerPack: product.pricePerPack,
+            imageUrl: product.imageUrl || "",
           };
         });
         setEdits(initial);
@@ -79,6 +108,7 @@ export default function ProductsAdmin() {
       const res = await api.put(`/products/${product._id}`, {
         stock: Number(edits[product._id].stock),
         pricePerPack: Number(edits[product._id].pricePerPack),
+        imageUrl: (edits[product._id].imageUrl || "").trim(),
       });
       setNotice(`${res.data.name} has been updated.`);
       loadProducts();
@@ -103,14 +133,11 @@ export default function ProductsAdmin() {
 
   return (
     <div>
-      <h1>Products and stock</h1>
-      <p className="muted">
-        Edit stock and price per pack in the table, or add a new product
-        below. Hiding a product removes it from the catalogue without
-        deleting it.
-      </p>
+      <h1 className="page-title">
+        📦 <span className="grad-text">Products &amp; stock</span>
+      </h1>
 
-      {loading && <p>Loading products...</p>}
+      {loading && <p>⏳ Loading products...</p>}
       {error && <p className="error">{error}</p>}
       {notice && <p className="notice">{notice}</p>}
 
@@ -119,6 +146,7 @@ export default function ProductsAdmin() {
           <thead>
             <tr>
               <th>Product</th>
+              <th>Image URL</th>
               <th>Pack size</th>
               <th>Stock (packs)</th>
               <th>Price per pack</th>
@@ -130,11 +158,30 @@ export default function ProductsAdmin() {
             {products.map((product) => (
               <tr key={product._id}>
                 <td>
+                  <ProductThumb product={product} />
                   <strong>{product.name}</strong>
                   <br />
                   <span className="muted">
+                    {categoryEmoji(product.category)}{" "}
                     {categoryLabel(product.category)}
                   </span>
+                </td>
+                <td>
+                  <input
+                    type="url"
+                    placeholder="https://…"
+                    aria-label={`Image URL for ${product.name}`}
+                    value={edits[product._id]?.imageUrl ?? product.imageUrl ?? ""}
+                    onChange={(e) =>
+                      setEdits((prev) => ({
+                        ...prev,
+                        [product._id]: {
+                          ...prev[product._id],
+                          imageUrl: e.target.value,
+                        },
+                      }))
+                    }
+                  />
                 </td>
                 <td>{product.packSize}</td>
                 <td>
@@ -232,6 +279,27 @@ export default function ProductsAdmin() {
           />
         </label>
         <label>
+          🖼️ Image URL
+          <input
+            type="url"
+            placeholder="https://images.unsplash.com/… (blank = category photo)"
+            value={form.imageUrl}
+            onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+          />
+        </label>
+        {form.imageUrl && (
+          <p>
+            <img
+              className="table-thumb"
+              src={form.imageUrl}
+              alt="Preview"
+              onError={(e) => {
+                e.target.style.display = "none";
+              }}
+            />
+          </p>
+        )}
+        <label>
           Pack size (units per pack)
           <input
             type="number"
@@ -275,8 +343,7 @@ export default function ProductsAdmin() {
           />
         </label>
         <p className="muted">
-          Example: price {formatMoney(100)} per pack, stock 50 packs, MOQ 5
-          packs.
+          💡 Example: price {formatMoney(100)} / pack, stock 50, MOQ 5.
         </p>
         <button className="button" type="submit">
           Add product

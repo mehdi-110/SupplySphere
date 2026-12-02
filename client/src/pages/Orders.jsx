@@ -96,14 +96,21 @@ export default function Orders() {
 
   return (
     <div>
-      <h1>My orders</h1>
-      {loading && <p>Loading orders...</p>}
+      <h1 className="page-title">
+        📦 <span className="grad-text">My orders</span>
+      </h1>
+      {loading && <p>⏳ Loading orders...</p>}
       {error && <p className="error">{error}</p>}
 
       {!loading && !error && orders.length === 0 && (
-        <p>
-          You have no orders yet. <Link to="/catalogue">Browse the catalogue</Link>.
-        </p>
+        <div className="empty-state">
+          <span className="empty-emoji">📭</span>
+          <h3>No orders yet</h3>
+          <p>Your orders will show up here.</p>
+          <Link className="button" to="/catalogue">
+            🛍️ Browse the catalogue
+          </Link>
+        </div>
       )}
 
       <div className="orders-layout">
@@ -114,9 +121,12 @@ export default function Orders() {
                 to={`/orders/${order._id}`}
                 className={selected && selected._id === order._id ? "active" : ""}
               >
-                <strong>{orderTitle(order)}</strong>
+                <strong>📦 {orderTitle(order)}</strong>
                 <span>
-                  {order.status} - {formatMoney(order.total)}
+                  <span className={`status-badge status-${order.status}`}>
+                    {order.status}
+                  </span>{" "}
+                  {formatMoney(order.total)}
                 </span>
                 <span className="muted">
                   {new Date(order.createdAt).toLocaleDateString()}
@@ -128,10 +138,12 @@ export default function Orders() {
 
         {selected && (
           <article className="order-detail">
-            <h2>{orderTitle(selected)}</h2>
+            <h2>📦 {orderTitle(selected)}</h2>
             <p>
-              Status: <strong>{selected.status}</strong> - payment:{" "}
-              <strong>{selected.paymentStatus}</strong>
+              <span className={`status-badge status-${selected.status}`}>
+                {selected.status}
+              </span>{" "}
+              • 💳 <strong>{selected.paymentStatus}</strong>
             </p>
             <OrderTimeline status={selected.status} />
 
@@ -164,12 +176,8 @@ export default function Orders() {
               <p>Ship to: {selected.shippingAddress}</p>
             )}
 
-            <h3>Repeat this order</h3>
-            <p>
-              Copy this order at current prices. Change any quantity first
-              — for example, more exercise-book packs — and the server
-              checks stock and minimum quantities again.
-            </p>
+            <h3>🔁 Repeat this order</h3>
+            <p className="muted">Same order, current prices. Adjust quantities first.</p>
             {selected.items.map((item) => (
               <label key={productId(item)} className="repeat-line">
                 {productName(item)}
@@ -193,12 +201,12 @@ export default function Orders() {
               disabled={repeatBusy || selected.status === "cancelled"}
               onClick={handleRepeat}
             >
-              {repeatBusy ? "Repeating..." : "Repeat this order"}
+              {repeatBusy ? "⏳ Repeating..." : "🔁 Repeat this order"}
             </button>
             {repeatedId && (
               <p className="notice">
-                New order created.{" "}
-                <Link to={`/orders/${repeatedId}`}>View the new order</Link>.
+                ✅ New order created.{" "}
+                <Link to={`/orders/${repeatedId}`}>View it →</Link>
               </p>
             )}
           </article>

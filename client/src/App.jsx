@@ -45,27 +45,27 @@ function Header() {
         <span>SupplySphere</span>
       </Link>
       <nav>
-        <Link to="/catalogue">Catalogue</Link>
+        <Link to="/catalogue">🛍️ Catalogue</Link>
         {isLoggedIn && user.role === "supplier" && (
-          <Link to="/supplier">Supplier dashboard</Link>
+          <Link to="/supplier">📊 Supplier</Link>
         )}
-        {isLoggedIn && user.role === "buyer" && <Link to="/orders">My orders</Link>}
-        {isLoggedIn && user.role === "buyer" && <Link to="/invoices">Invoices</Link>}
-        <Link to="/checkout">Cart ({cartCount} packs)</Link>
+        {isLoggedIn && user.role === "buyer" && <Link to="/orders">📦 My orders</Link>}
+        {isLoggedIn && user.role === "buyer" && <Link to="/invoices">🧾 Invoices</Link>}
+        <Link to="/checkout">🛒 Cart ({cartCount})</Link>
         {isLoggedIn ? (
           <>
             <span className="header-user">
               {user.businessName || user.name}
-              {user.status === "pending" ? " (pending approval)" : ""}
+              {user.status === "pending" ? " ⏳" : ""}
             </span>
             <button className="button button-link" type="button" onClick={handleLogout}>
-              Log out
+              🚪 Log out
             </button>
           </>
         ) : (
           <>
-            <Link to="/login">Log in</Link>
-            <Link to="/register">Register</Link>
+            <Link to="/login">🔑 Log in</Link>
+            <Link to="/register">🚀 Register</Link>
           </>
         )}
       </nav>
@@ -87,11 +87,8 @@ function RequireSupplier({ children }) {
   if (!isSupplier) {
     return (
       <div>
-        <h1>Supplier area</h1>
-        <p>
-          This area is for supplier staff only. Buyers use the catalogue,
-          their orders and their invoices instead.
-        </p>
+        <h1 className="page-title">📦 Supplier area</h1>
+        <p>Suppliers only — buyers shop in the catalogue. 🛍️</p>
         <Link className="button" to="/catalogue">
           Back to the catalogue
         </Link>
@@ -260,7 +257,7 @@ export default function App() {
         </main>
         <ChatWidget />
         <footer className="site-footer">
-          <p>SupplySphere — Wholesale Stationery Ordering Portal</p>
+          <p>📦 SupplySphere — Wholesale stationery, in bulk ✨</p>
         </footer>
       </CartProvider>
     </AuthProvider>

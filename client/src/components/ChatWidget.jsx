@@ -14,7 +14,7 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState([
     {
       from: "bot",
-      text: "Hello! I am the SupplySphere support assistant. Ask me about an order status, a product price, stock, minimum order quantity, delivery or payment.",
+      text: "👋 Hi! I am the SupplySphere assistant. Ask me about an order, price, stock or delivery.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -35,7 +35,7 @@ export default function ChatWidget() {
       setMessages((prev) => [...prev, { from: "bot", text: res.data.reply }]);
       if (res.data.handover) setHandover(true);
     } catch (err) {
-      setError(apiErrorMessage(err, "The chat assistant is not available right now."));
+      setError(apiErrorMessage(err, "Chat is not available right now."));
     } finally {
       setBusy(false);
     }
@@ -46,26 +46,31 @@ export default function ChatWidget() {
       {open && (
         <div className="chat-panel">
           <div className="chat-header">
+            <span aria-hidden="true">🤖</span>
             <img src="/logo.svg" alt="SupplySphere logo" className="chat-logo" />
             <strong>SupplySphere support</strong>
             <button type="button" className="button button-link" onClick={() => setOpen(false)}>
-              Close
+              ✕
             </button>
           </div>
           <div className="chat-messages">
             {messages.map((msg, i) => (
               <p key={i} className={msg.from === "user" ? "chat-user" : "chat-bot"}>
+                {msg.from === "bot" ? "🤖 " : ""}
                 {msg.text}
               </p>
             ))}
-            {busy && <p className="chat-bot">Typing...</p>}
+            {busy && (
+              <p className="chat-bot typing-dots" aria-label="Typing">
+                <span />
+                <span />
+                <span />
+              </p>
+            )}
             {error && <p className="error">{error}</p>}
           </div>
           {handover && (
-            <p className="notice">
-              A supplier will follow up. Leave your question here and the
-              supplier team will reply.
-            </p>
+            <p className="notice">🙋 A supplier will follow up here.</p>
           )}
           <form className="chat-form" onSubmit={sendMessage}>
             <input
@@ -75,7 +80,7 @@ export default function ChatWidget() {
               maxLength={1000}
             />
             <button className="button" type="submit" disabled={busy || !input.trim()}>
-              Send
+              📤 Send
             </button>
           </form>
         </div>
@@ -85,7 +90,7 @@ export default function ChatWidget() {
         className="chat-toggle"
         onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
-        {open ? "Close chat" : "Need help? Chat with us"}
+        {open ? "✕ Close chat" : "💬 Need help? Chat with us"}
       </button>
     </div>
   );

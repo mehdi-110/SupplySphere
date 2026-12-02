@@ -51,11 +51,15 @@ export default function Invoices() {
 
   return (
     <div>
-      <h1>Invoices and payments</h1>
-      {loading && <p>Loading invoices...</p>}
+      <h1 className="page-title">🧾 <span className="grad-text">Invoices</span></h1>
+      {loading && <p>⏳ Loading invoices...</p>}
       {error && <p className="error">{error}</p>}
       {!loading && !error && invoices.length === 0 && (
-        <p>You have no invoices yet. Invoices appear once the supplier issues one for your order.</p>
+        <div className="empty-state">
+          <span className="empty-emoji">🧾</span>
+          <h3>No invoices yet</h3>
+          <p>They appear once the supplier issues one.</p>
+        </div>
       )}
 
       <table className="table">

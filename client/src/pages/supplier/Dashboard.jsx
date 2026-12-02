@@ -18,47 +18,50 @@ export default function SupplierDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p>Loading dashboard...</p>;
+  if (loading) return <p>⏳ Loading dashboard...</p>;
   if (error) return <p className="error">{error}</p>;
   if (!data) return null;
 
   return (
     <div>
-      <h1>Supplier dashboard</h1>
-      <p className="muted">
-        An overview of buyers, orders and stock. Start with pending buyers
-        and pending orders.
-      </p>
+      <h1 className="page-title">
+        📊 <span className="grad-text">Supplier dashboard</span>
+      </h1>
 
       <div className="stat-grid">
         <div className="stat-card">
+          <span className="stat-emoji">⏳</span>
           <strong>{data.pendingBuyers}</strong>
-          <span>Buyers waiting for approval</span>
-          <Link to="/supplier/buyers">Review buyers</Link>
+          <span>Buyers waiting</span>
+          <Link to="/supplier/buyers">Review →</Link>
         </div>
         <div className="stat-card">
+          <span className="stat-emoji">🏢</span>
           <strong>{data.totalBuyers}</strong>
-          <span>Total business buyers</span>
+          <span>Total buyers</span>
         </div>
         <div className="stat-card">
+          <span className="stat-emoji">📦</span>
           <strong>{data.pendingOrders}</strong>
-          <span>Orders waiting to be confirmed</span>
-          <Link to="/supplier/orders">Process orders</Link>
+          <span>Orders waiting</span>
+          <Link to="/supplier/orders">Process →</Link>
         </div>
         <div className="stat-card">
+          <span className="stat-emoji">🧾</span>
           <strong>{data.totalOrders}</strong>
           <span>Total orders</span>
         </div>
         <div className="stat-card">
+          <span className="stat-emoji">💰</span>
           <strong>{formatMoney(data.totalSales)}</strong>
-          <span>Total sales (non-cancelled orders)</span>
-          <Link to="/supplier/analytics">View analytics</Link>
+          <span>Total sales</span>
+          <Link to="/supplier/analytics">Analytics →</Link>
         </div>
       </div>
 
-      <h2>Low stock — 10 packs or fewer</h2>
+      <h2>⚠️ Low stock — 10 packs or fewer</h2>
       {data.lowStock.length === 0 ? (
-        <p>No product is low on stock.</p>
+        <p>✅ All stocked up.</p>
       ) : (
         <table className="table">
           <thead>
@@ -83,16 +86,16 @@ export default function SupplierDashboard() {
       )}
       <p>
         <Link className="button" to="/supplier/products">
-          Update stock and prices
+          📦 Update stock &amp; prices
         </Link>{" "}
         <Link className="button button-secondary" to="/supplier/scan">
-          Scan a product
+          📷 Scan a product
         </Link>
       </p>
 
-      <h2>Recent orders</h2>
+      <h2>🕒 Recent orders</h2>
       {data.recentOrders.length === 0 ? (
-        <p>No orders yet.</p>
+        <p>📭 No orders yet.</p>
       ) : (
         <ul className="order-list">
           {data.recentOrders.map((order) => (

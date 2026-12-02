@@ -1,8 +1,25 @@
-// Home page: a short introduction to SupplySphere and links into the
-// catalogue, registration and login. It does not call the API.
+// Home page — visual first, almost no text. Hero, photo category
+// cards, icon features, 3-step how-it-works, AI banner. It does not
+// call the API.
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Recommendations from "../components/Recommendations";
+import { CATEGORIES, categoryEmoji, categoryImage, categoryLabel } from "../utils/money";
+
+const FEATURES = [
+  { emoji: "💰", title: "Bulk savings" },
+  { emoji: "🚚", title: "Fast delivery" },
+  { emoji: "📦", title: "Live tracking" },
+  { emoji: "🔁", title: "Repeat orders" },
+  { emoji: "🤖", title: "AI help" },
+  { emoji: "🛡️", title: "Approved wholesale" },
+];
+
+const STEPS = [
+  { num: 1, emoji: "📝", title: "Register" },
+  { num: 2, emoji: "✅", title: "Get approved" },
+  { num: 3, emoji: "🛒", title: "Order in bulk" },
+];
 
 export default function Home() {
   const { isLoggedIn, user } = useAuth();
@@ -10,64 +27,106 @@ export default function Home() {
   return (
     <div>
       <section className="hero">
-        <h1>Wholesale stationery, ordered in bulk.</h1>
-        <p>
-          SupplySphere is the ordering portal for one stationery wholesaler
-          selling in bulk to retailers, schools and offices. Register a
-          business account, get approved, and order schoolbooks, exercise
-          books, notebooks, writing materials, paper, filing supplies and
-          art materials by the pack.
-        </p>
-        <div className="hero-actions">
-          <Link className="button" to="/catalogue">
-            Browse the catalogue
-          </Link>
-          {!isLoggedIn && (
-            <Link className="button button-secondary" to="/register">
-              Register a business account
+        <div>
+          <h1>
+            Stationery, in bulk. <span className="hero-emoji">📦</span>
+          </h1>
+          <p>Wholesale prices for schools, retailers &amp; offices.</p>
+          <div className="hero-actions">
+            <Link className="button" to="/catalogue">
+              🛍️ Shop now
             </Link>
+            {!isLoggedIn && (
+              <Link className="button button-secondary" to="/register">
+                🚀 Join free
+              </Link>
+            )}
+          </div>
+          {isLoggedIn && user && user.status === "pending" && (
+            <p className="notice">⏳ Approval pending — prices unlock soon.</p>
           )}
         </div>
-        {isLoggedIn && user && user.status === "pending" && (
-          <p className="notice">
-            Your business account is pending approval. Wholesale prices and
-            ordering unlock once the supplier approves it.
-          </p>
-        )}
+        <div className="hero-visual" aria-hidden="true">
+          <img
+            src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80"
+            alt=""
+          />
+          <span className="hero-float f1">📚</span>
+          <span className="hero-float f2">✏️</span>
+          <span className="hero-float f3">🎨</span>
+        </div>
       </section>
+
+      <div className="stat-strip">
+        <div className="stat-strip-item stagger-1 fade-up">
+          <span className="stat-emoji">📚</span>
+          <strong>7</strong>
+          <span>Categories</span>
+        </div>
+        <div className="stat-strip-item stagger-2 fade-up">
+          <span className="stat-emoji">💰</span>
+          <strong>10%</strong>
+          <span>Off 100+ packs</span>
+        </div>
+        <div className="stat-strip-item stagger-3 fade-up">
+          <span className="stat-emoji">🏫</span>
+          <strong>Schools</strong>
+          <span>Retailers &amp; offices</span>
+        </div>
+        <div className="stat-strip-item stagger-4 fade-up">
+          <span className="stat-emoji">🤖</span>
+          <strong>AI</strong>
+          <span>Chat &amp; picks</span>
+        </div>
+      </div>
+
+      <h2 className="section-title">🛍️ Shop by category</h2>
+      <div className="category-grid">
+        {CATEGORIES.map((category, i) => (
+          <Link
+            key={category}
+            className={`category-card stagger-${(i % 6) + 1}`}
+            to={`/catalogue?category=${category}`}
+          >
+            <img src={categoryImage(category)} alt="" loading="lazy" />
+            <span className="category-overlay">
+              <span className="category-emoji">{categoryEmoji(category)}</span>
+              <strong>{categoryLabel(category)}</strong>
+            </span>
+          </Link>
+        ))}
+      </div>
 
       <Recommendations />
 
+      <h2 className="section-title">✨ Why SupplySphere</h2>
       <section className="features-grid">
-        <div className="feature-card">
-          <h3>Bulk ordering</h3>
-          <p>
-            Combine several products in one order, with pack sizes, stock
-            and minimum order quantities shown on every listing.
-          </p>
-        </div>
-        <div className="feature-card">
-          <h3>Bulk savings</h3>
-          <p>
-            Orders of 50 packs or more get 5% off, and 100 packs or more
-            get 10% off. The savings are shown live as you build the order.
-          </p>
-        </div>
-        <div className="feature-card">
-          <h3>Order tracking</h3>
-          <p>
-            Follow every order from pending to delivered, view its invoice
-            and check its payment status.
-          </p>
-        </div>
-        <div className="feature-card">
-          <h3>Repeat orders</h3>
-          <p>
-            Copy last term&apos;s order, adjust the quantities and confirm
-            it at current prices.
-          </p>
-        </div>
+        {FEATURES.map((feature, i) => (
+          <div key={feature.title} className={`feature-card stagger-${(i % 6) + 1}`}>
+            <span className="feature-emoji">{feature.emoji}</span>
+            <h3>{feature.title}</h3>
+          </div>
+        ))}
       </section>
+
+      <h2 className="section-title">👉 How it works</h2>
+      <section className="steps-grid">
+        {STEPS.map((step, i) => (
+          <div key={step.num} className={`step-card stagger-${i + 1}`}>
+            <span className="step-num">{step.num}</span>
+            <span className="step-emoji">{step.emoji}</span>
+            <h3>{step.title}</h3>
+          </div>
+        ))}
+      </section>
+
+      <div className="ai-banner">
+        <span className="ai-emoji">🤖</span>
+        <div>
+          <h3>Ask the AI assistant</h3>
+          <p>Order status, prices, stock — tap 💬 bottom right.</p>
+        </div>
+      </div>
     </div>
   );
 }
