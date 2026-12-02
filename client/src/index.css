@@ -2217,6 +2217,28 @@ img {
     display: inline-flex;
   }
 
+  /* Mobile header shows the logo + hamburger only. The cart button
+     lives inside the hamburger panel (the panel already has the
+     Cart link with its count badge), so nothing else crowds the bar. */
+  .header-cart-button {
+    display: none;
+  }
+
+  /* A solid navy hamburger with a gold hover, so the one button
+     in the mobile header is easy to spot and tap. */
+  .header-menu-button {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+    box-shadow: 0 2px 8px rgba(11, 30, 75, 0.28);
+  }
+
+  .header-menu-button:hover {
+    background: var(--navy-soft);
+    border-color: var(--gold);
+    color: #fbbf24;
+  }
+
   .mobile-nav {
     display: flex;
     flex-direction: column;
