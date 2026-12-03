@@ -20,6 +20,12 @@
 //   shipped   — "... has been shipped."
 //   delivered — "... has been delivered."
 // Each message links the buyer back to the order tracking page.
+//
+// Step 19 — n8n: the same client also serves n8n. An n8n workflow
+// sends a plain-text message through POST /api/ai/whatsapp/send
+// (protected by the N8N_SHARED_SECRET header, see routes/ai.js),
+// which calls sendMessage() below. The server is the only place
+// that talks to WhatsApp — n8n never logs in to WhatsApp itself.
 
 let client = null;
 let ready = false;
@@ -96,32 +102,51 @@ async function init() {
   return getStatus();
 }
 
-// Send one order notification. `order` must have _id, total and a
-// populated buyer with a phone number. Returns
+// Send any plain-text message to one phone number. `phone` may be
+// in any format (spaces, +, dashes) — only the digits are used, and
+// the number must have at least 10 digits. Returns
 // { sent: true } on success, or { sent: false, reason } when the
-// client is off, not ready, or the buyer has no phone number.
-// Never throws.
-async function sendOrderNotification(order, event) {
+// client is off, not ready, or the number is bad. Never throws.
+async function sendMessage(phone, text) {
   if (!isEnabled()) {
     return { sent: false, reason: "whatsapp-disabled" };
   }
   if (!ready || !client) {
     return { sent: false, reason: "whatsapp-not-ready" };
   }
-  const phone = order && order.buyer && order.buyer.phone;
-  if (!phone) {
-    return { sent: false, reason: "no-phone-number" };
-  }
-  const digits = String(phone).replace(/\D/g, "");
+  const digits = String(phone || "").replace(/\D/g, "");
   if (digits.length < 10) {
     return { sent: false, reason: "invalid-phone-number" };
   }
+  if (typeof text !== "string" || text.trim().length === 0) {
+    return { sent: false, reason: "message-required" };
+  }
+  if (text.length > 1000) {
+    return { sent: false, reason: "message-too-long" };
+  }
   try {
-    await client.sendMessage(`${digits}@c.us`, orderMessage(order, event));
+    await client.sendMessage(`${digits}@c.us`, text.trim());
     return { sent: true };
   } catch (err) {
     return { sent: false, reason: err.message };
   }
 }
 
-module.exports = { init, getStatus, sendOrderNotification, orderMessage, isEnabled };
+// Send one order notification. `order` must have _id, total and a
+// populated buyer with a phone number. Returns
+// { sent: true } on success, or { sent: false, reason } when the
+// client is off, not ready, or the buyer has no phone number.
+// Never throws.
+async function sendOrderNotification(order, event) {
+  const phone = order && order.buyer && order.buyer.phone;
+  return sendMessage(phone, orderMessage(order, event));
+}
+
+module.exports = {
+  init,
+  getStatus,
+  sendMessage,
+  sendOrderNotification,
+  orderMessage,
+  isEnabled,
+};

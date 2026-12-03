@@ -148,3 +148,19 @@
 
 These were suggested and not selected. They are recorded here so a later
 step can add them if the group decides to.
+
+### n8n, Brevo and WhatsApp automation (Step 19)
+
+- n8n self-hosted on the VPS at `https://n8n.labthrust.com`
+  (DNS A record `n8n` still to be created by the user).
+- Brevo email (free 300/day) is the first email provider;
+  Gmail SMTP stays as the fallback. See `docs/BREVO.md`.
+- Three n8n workflows in `n8n/workflows/`: order confirmation
+  (Brevo email + WhatsApp), payment reminders (one Brevo email
+  per buyer), low-stock alert (one Brevo email to the supplier).
+  The server fires them through webhooks (`services/n8n.js`,
+  3-second timeout, never blocks an order). See `docs/N8N.md`.
+- WhatsApp through n8n: the workflow calls
+  `POST /api/ai/whatsapp/send` with a shared secret; the server's
+  whatsapp-web.js client sends the message. QR scan with a test
+  number is still needed.

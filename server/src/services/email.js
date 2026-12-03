@@ -1,8 +1,15 @@
-// Email sending via SMTP (nodemailer). Free: plain SMTP, for example
-// Gmail SMTP (smtp.gmail.com:587) with a Gmail app password.
+// Email sending via SMTP (nodemailer). Two free providers, in order:
+//   1. Brevo (Step 19) — smtp-relay.brevo.com:587, free 300 emails/day.
+//      Set BREVO_SMTP_USER + BREVO_SMTP_KEY (see docs/BREVO.md).
+//   2. Gmail SMTP (smtp.gmail.com:587) with a Gmail app password —
+//      the Step 15 fallback, still live on spheresupply1@gmail.com.
+// Brevo wins when its env vars are set; otherwise Gmail is used, so
+// switching providers is an env change only, never a code change.
 //
 // Configuration (server/.env) — credentials ONLY from env, never
 // hardcoded and never logged:
+//   BREVO_SMTP_USER — Brevo SMTP login (usually the Brevo account email)
+//   BREVO_SMTP_KEY  — Brevo SMTP key (Settings > SMTP & API > SMTP keys)
 //   SMTP_HOST — e.g. smtp.gmail.com
 //   SMTP_PORT — e.g. 587
 //   SMTP_USER — the mailbox that sends the mail
@@ -10,11 +17,11 @@
 //   SMTP_FROM — the From address shown to the recipient, e.g.
 //               "SupplySphere <no-reply@ss.labthrust.com>"
 //
-// Design rule: email is optional for the server. If SMTP is not
+// Design rule: email is optional for the server. If no provider is
 // configured, isEmailConfigured() returns false and the OTP routes
 // answer 503 ("Email is not configured") instead of crashing. The
 // server starts and runs normally without email; only the OTP flows
-// are unavailable. See docs/AUTH.md for the Gmail app-password steps.
+// are unavailable. See docs/AUTH.md and docs/BREVO.md.
 //
 // Email design: one clean template for both purposes (signup
 // verification and password reset), modelled on the plain,
@@ -30,10 +37,24 @@ const nodemailer = require("nodemailer");
 
 let transporter = null;
 
+// Which provider the server will use: "brevo", "gmail", or "none".
+// Brevo wins when both its vars are set; Gmail is the fallback.
+function getEmailProvider() {
+  if (process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_KEY) {
+    return "brevo";
+  }
+  if (
+    process.env.SMTP_HOST &&
+    process.env.SMTP_USER &&
+    process.env.SMTP_PASS
+  ) {
+    return "gmail";
+  }
+  return "none";
+}
+
 function isEmailConfigured() {
-  return Boolean(
-    process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
-  );
+  return getEmailProvider() !== "none";
 }
 
 function getTransporter() {
@@ -41,18 +62,60 @@ function getTransporter() {
     return null;
   }
   if (!transporter) {
-    transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      // Port 465 uses implicit TLS; every other port (587) uses STARTTLS.
-      secure: Number(process.env.SMTP_PORT || 587) === 465,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
+    if (getEmailProvider() === "brevo") {
+      // Brevo SMTP relay: smtp-relay.brevo.com:587, STARTTLS.
+      // The SMTP key is NOT the Brevo API key — it is created under
+      // Settings > SMTP & API > SMTP keys in the Brevo dashboard.
+      transporter = nodemailer.createTransport({
+        host: "smtp-relay.brevo.com",
+        port: 587,
+        secure: false,
+        auth: {
+          user: process.env.BREVO_SMTP_USER,
+          pass: process.env.BREVO_SMTP_KEY,
+        },
+      });
+    } else {
+      transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 587),
+        // Port 465 uses implicit TLS; every other port (587) uses STARTTLS.
+        secure: Number(process.env.SMTP_PORT || 587) === 465,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
+      });
+    }
   }
   return transporter;
+}
+
+// Generic send: { to, subject, text, html }. Returns { ok: true } on
+// success, { ok: false, reason } otherwise. Never throws. n8n
+// workflows and any future mail (order confirmation, invoices) use
+// this instead of building their own transporter.
+async function sendMail({ to, subject, text, html }) {
+  const transport = getTransporter();
+  if (!transport) {
+    return { ok: false, reason: "email_not_configured" };
+  }
+  try {
+    await transport.sendMail({
+      from:
+        process.env.SMTP_FROM ||
+        process.env.SMTP_USER ||
+        process.env.BREVO_SMTP_USER,
+      to,
+      subject,
+      text: text || "",
+      html: html || undefined,
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error("Failed to send email:", err.message);
+    return { ok: false, reason: "send_failed" };
+  }
 }
 
 function escapeHtml(value) {
@@ -139,24 +202,23 @@ function buildOtpEmail(code, purpose, requestInfo) {
 // up, or { ok: false, reason: "send_failed" } when the SMTP server
 // rejects the message. Never throws into the request path.
 async function sendOtpEmail(to, code, purpose, requestInfo) {
-  const transport = getTransporter();
-  if (!transport) {
-    return { ok: false, reason: "email_not_configured" };
-  }
   const mail = buildOtpEmail(code, purpose, requestInfo);
-  try {
-    await transport.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      to,
-      subject: mail.subject,
-      text: mail.text,
-      html: mail.html,
-    });
-    return { ok: true };
-  } catch (err) {
-    console.error("Failed to send OTP email:", err.message);
-    return { ok: false, reason: "send_failed" };
+  const result = await sendMail({
+    to,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+  });
+  if (!result.ok) {
+    console.error("Failed to send OTP email:", result.reason);
   }
+  return result;
 }
 
-module.exports = { isEmailConfigured, sendOtpEmail, buildOtpEmail };
+module.exports = {
+  isEmailConfigured,
+  getEmailProvider,
+  sendMail,
+  sendOtpEmail,
+  buildOtpEmail,
+};

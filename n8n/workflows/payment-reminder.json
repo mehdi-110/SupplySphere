@@ -1,0 +1,135 @@
+{
+  "name": "SupplySphere - Payment Reminders",
+  "nodes": [
+    {
+      "id": "wh-supplysphere-reminders",
+      "name": "Reminder Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "supplysphere-reminders",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "code-1",
+      "name": "Flatten Reminder Lists",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || {};\nconst out = [];\nfor (const inv of body.dueSoon || []) {\n  out.push({ json: { kind: 'due-soon', email: inv.buyer && inv.buyer.email, name: inv.buyer && (inv.buyer.businessName || inv.buyer.name), invoiceNumber: inv.invoiceNumber, amount: inv.amount, dueAt: inv.dueAt, daysUntilDue: inv.daysUntilDue } });\n}\nfor (const inv of body.overdue || []) {\n  out.push({ json: { kind: 'overdue', email: inv.buyer && inv.buyer.email, name: inv.buyer && (inv.buyer.businessName || inv.buyer.name), invoiceNumber: inv.invoiceNumber, amount: inv.amount, dueAt: inv.dueAt, daysOverdue: inv.daysOverdue } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "split-1",
+      "name": "One Buyer At A Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "br-send-reminder-email",
+      "name": "Send Reminder Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brevo.com/v3/smtp/email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api-key",
+              "value": "={{ $env.BREVO_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.email }}\" }],\n  \"subject\": \"Payment reminder: invoice {{ $json.invoiceNumber }}\",\n  \"htmlContent\": \"<p>Hi {{ $json.name }},</p><p>This is a reminder that invoice {{ $json.invoiceNumber }} for {{ $json.amount }} is {{ $json.kind }}.</p><p>Please pay it on https://ss.labthrust.com</p><p>SupplySphere</p>\"\n}"
+      }
+    }
+  ],
+  "connections": {
+    "Reminder Webhook": {
+      "main": [
+        [
+          {
+            "node": "Flatten Reminder Lists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten Reminder Lists": {
+      "main": [
+        [
+          {
+            "node": "One Buyer At A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Buyer At A Time": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reminder Email": {
+      "main": [
+        [
+          {
+            "node": "One Buyer At A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {}
+}

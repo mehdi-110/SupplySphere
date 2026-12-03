@@ -1,0 +1,47 @@
+# SupplySphere - n8n, self-hosted workflow automation (Step 19)
+#
+# n8n is free and open source (fair-code licence, no paid plan needed
+# for self-hosting). It runs as its own stack, like Chatwoot (Step 11):
+#   - image pinned to n8nio/n8n:1.x (see below for the exact tag used)
+#   - binds 127.0.0.1:5678 only; Nginx terminates TLS at
+#     https://n8n.labthrust.com (see n8n/nginx/n8n.labthrust.com.conf)
+#   - own volume and network: the SupplySphere stack
+#     (supplysphere-client/server/mongo/ollama) and Chatwoot are untouched
+#
+# Secrets live in .env next to this file on the VPS only (chmod 600,
+# gitignored). Never commit real secrets.
+#
+# Usage (from /opt/supplysphere/n8n):
+#   docker compose -f docker-compose.n8n.yml up -d
+#   docker compose -f docker-compose.n8n.yml logs -f n8n
+#
+# First visit: open https://n8n.labthrust.com and create the owner
+# account (email + password). That account is the n8n admin; there is
+# no preset password in this file.
+#
+# DNS first: n8n.labthrust.com needs a Cloudflare A record
+# (Name n8n, IPv4 140.245.226.173, DNS only) before the Let's Encrypt
+# certificate can be issued — same as chat.labthrust.com in Step 11.
+
+services:
+  n8n:
+    image: n8nio/n8n:1.120.4
+    container_name: supplysphere-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    env_file:
+      - .env
+    environment:
+      - N8N_HOST=n8n.labthrust.com
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://n8n.labthrust.com/
+      - GENERIC_TIMEZONE=Asia/Karachi
+      - TZ=Asia/Karachi
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    volumes:
+      - supplysphere-n8n-data:/home/node/.n8n
+
+volumes:
+  supplysphere-n8n-data:

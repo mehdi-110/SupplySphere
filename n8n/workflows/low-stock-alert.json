@@ -1,0 +1,99 @@
+{
+  "name": "SupplySphere - Low Stock Alert",
+  "nodes": [
+    {
+      "id": "wh-supplysphere-stock",
+      "name": "Low Stock Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "supplysphere-stock",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "code-2",
+      "name": "Build Stock Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || {};\nconst list = (body.suggestions || []).map(function (s) {\n  return '<li>' + s.product.name + ' \u2014 stock ' + s.product.stock + ' packs, suggested reorder ' + s.suggestedQty + ' packs (' + s.urgency + ' urgency)</li>';\n}).join('');\nconst html = '<p>Hi,</p><p>These products are low on stock:</p><ul>' + list + '</ul><p>Review them on https://ss.labthrust.com/supplier</p><p>SupplySphere</p>';\nreturn [{ json: { supplierEmail: body.supplierEmail, htmlContent: html, count: (body.suggestions || []).length } }];"
+      }
+    },
+    {
+      "id": "br-send-low-stock-email",
+      "name": "Send Low Stock Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brevo.com/v3/smtp/email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api-key",
+              "value": "={{ $env.BREVO_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.supplierEmail }}\" }],\n  \"subject\": \"Low stock alert: {{ $json.count }} products need reorder\",\n  \"htmlContent\": \"{{ $json.htmlContent }}\"\n}"
+      }
+    }
+  ],
+  "connections": {
+    "Low Stock Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build Stock Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Stock Email": {
+      "main": [
+        [
+          {
+            "node": "Send Low Stock Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {}
+}

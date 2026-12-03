@@ -182,3 +182,23 @@ See `docs/AI.md` and `docs/WHATSAPP.md`.
   model, about 2 GiB). Do not pull a 70B-class model on this disk.
 - Nothing in this step is deployed to the VPS. Step 1 is the repository
   structure, docs and deployment skeleton only.
+
+## Automation — n8n, Brevo, WhatsApp (Step 19)
+
+- n8n (`n8nio/n8n:1.120.4`) runs in its own compose stack
+  (`n8n/docker-compose.n8n.yml`, `127.0.0.1:5678`, own volume),
+  behind Nginx at `https://n8n.labthrust.com`. First visit creates
+  the owner account; no preset password.
+- Brevo is the first email provider (`smtp-relay.brevo.com:587`,
+  `BREVO_SMTP_USER`/`BREVO_SMTP_KEY`); Gmail SMTP is the fallback
+  (`services/email.js`, `getEmailProvider()`).
+- The server emits webhook events (`services/n8n.js`):
+  `order.created` / `order.status_changed` on order create and
+  status change, `invoice.reminders` from
+  `POST /api/ai/invoice-reminders/run?send=true`, and `stock.low`
+  from `POST /api/ai/low-stock-alert/run`. Each workflow has its
+  own webhook URL env var; an empty URL disables that workflow.
+- WhatsApp via n8n: `POST /api/ai/whatsapp/send` with header
+  `x-n8n-secret` (shared secret `N8N_SHARED_SECRET`); the server
+  calls `whatsapp.sendMessage()`. The endpoint is closed (503)
+  while the secret is not set.

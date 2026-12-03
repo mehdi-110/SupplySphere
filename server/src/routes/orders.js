@@ -110,6 +110,21 @@ router.post(
         paymentMethod,
         shippingAddress: req.body.shippingAddress || req.user.address || "",
       });
+      // Step 19 — n8n, fire and forget: n8n sends the order
+      // confirmation (Brevo email + WhatsApp). Never awaited and never
+      // allowed to fail the order — see services/n8n.js.
+      require("../services/n8n")
+        .postEvent("order.created", {
+          orderId: String(order._id),
+          buyerId: String(req.user._id),
+          buyerEmail: req.user.email,
+          buyerName: req.user.businessName || req.user.name,
+          buyerPhone: req.user.phone || null,
+          total: order.total,
+          itemCount: lines.length,
+          paymentMethod: order.paymentMethod,
+        })
+        .catch(() => {});
       return res.status(201).json(order);
     } catch (err) {
       return res.status(400).json({ error: err.message });
@@ -207,6 +222,20 @@ router.post(
         shippingAddress: req.body.shippingAddress || original.shippingAddress,
         sourceOrder: original._id,
       });
+      // Step 19 — n8n, fire and forget (see the POST / handler above).
+      require("../services/n8n")
+        .postEvent("order.created", {
+          orderId: String(order._id),
+          buyerId: String(req.user._id),
+          buyerEmail: req.user.email,
+          buyerName: req.user.businessName || req.user.name,
+          buyerPhone: req.user.phone || null,
+          total: order.total,
+          itemCount: lines.length,
+          paymentMethod: order.paymentMethod,
+          sourceOrder: String(original._id),
+        })
+        .catch(() => {});
       return res.status(201).json(order);
     } catch (err) {
       return res.status(400).json({ error: err.message });
@@ -267,6 +296,16 @@ router.patch(
       } catch (err) {
         console.error("Step 5 automation failed for order", order._id, err.message);
       }
+      // Step 19 — n8n, fire and forget: the workflow can email the
+      // buyer about the status change and notify the supplier.
+      require("../services/n8n")
+        .postEvent("order.status_changed", {
+          orderId: String(order._id),
+          buyerId: String(order.buyer),
+          status,
+          total: order.total,
+        })
+        .catch(() => {});
       return res.json(order);
     } catch (err) {
       return res.status(500).json({ error: "Failed to update order status" });

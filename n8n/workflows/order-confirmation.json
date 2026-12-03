@@ -1,0 +1,117 @@
+{
+  "name": "SupplySphere - Order Confirmation",
+  "nodes": [
+    {
+      "id": "wh-supplysphere-order",
+      "name": "New Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "supplysphere-order",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "br-send-order-email",
+      "name": "Send Order Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brevo.com/v3/smtp/email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api-key",
+              "value": "={{ $env.BREVO_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.body.buyerEmail }}\" }],\n  \"subject\": \"Your SupplySphere order is placed\",\n  \"htmlContent\": \"<p>Hi {{ $json.body.buyerName }},</p><p>Your SupplySphere order {{ $json.body.orderId }} is placed. Total: {{ $json.body.total }}.</p><p>Track it here: https://ss.labthrust.com/orders/{{ $json.body.orderId }}</p><p>SupplySphere</p>\"\n}"
+      }
+    },
+    {
+      "id": "wa-1",
+      "name": "Send WhatsApp Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://ss.labthrust.com/api/ai/whatsapp/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_SHARED_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{ \"phone\": \"{{ $('New Order Webhook').first().json.body.buyerPhone }}\", \"message\": \"SupplySphere: your order {{ $('New Order Webhook').first().json.body.orderId }} is placed. Total: {{ $('New Order Webhook').first().json.body.total }}. Track it here: https://ss.labthrust.com/orders/{{ $('New Order Webhook').first().json.body.orderId }}\" }"
+      }
+    }
+  ],
+  "connections": {
+    "New Order Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Order Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Order Email": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {}
+}
