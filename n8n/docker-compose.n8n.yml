@@ -40,6 +40,12 @@ services:
       - GENERIC_TIMEZONE=Asia/Karachi
       - TZ=Asia/Karachi
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      # The workflows read BREVO_API_KEY / N8N_SHARED_SECRET through
+      # {{ $env... }} expressions. n8n plans to block env access in
+      # nodes by default, so keep it explicitly allowed; task runners
+      # are the recommended execution mode in 1.120+.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_RUNNERS_ENABLED=true
     volumes:
       - supplysphere-n8n-data:/home/node/.n8n
 
