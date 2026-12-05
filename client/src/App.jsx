@@ -8,7 +8,7 @@
 // /supplier/analytics, /supplier/scan. All supplier routes need a
 // logged-in supplier; the server enforces the same rule on every
 // /api/admin route.
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   Clock,
@@ -42,6 +42,47 @@ import Analytics from "./pages/supplier/Analytics";
 import Scan from "./pages/supplier/Scan";
 import ChatWidget from "./components/ChatWidget";
 import Footer from "./components/Footer";
+
+// Error boundary: if any component throws while rendering, React would
+// otherwise unmount the whole tree and leave a blank white page. Show a
+// plain message and a retry button instead, so a mount failure is
+// visible and recoverable.
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    console.error("SupplySphere failed to render:", error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          className="container"
+          style={{ padding: "3rem 1rem", textAlign: "center" }}
+        >
+          <h1>Something went wrong</h1>
+          <p>SupplySphere could not load this page. Please try again.</p>
+          <button
+            className="button"
+            type="button"
+            onClick={() => window.location.reload()}
+          >
+            Reload the page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function Header() {
   const { user, isLoggedIn, logout } = useAuth();
@@ -273,9 +314,10 @@ function RequireApprovedBuyer({ children }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <CartProvider>
-        <Header />
+    <ErrorBoundary>
+      <AuthProvider>
+        <CartProvider>
+          <Header />
         <main className="container">
           <Routes>
             <Route path="/" element={<Home />} />
@@ -412,5 +454,6 @@ export default function App() {
         <Footer />
       </CartProvider>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }

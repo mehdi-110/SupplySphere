@@ -55,7 +55,35 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until React mounts. If the JS bundle fails to load, this
+           stays visible instead of a blank white page. -->
+      <div
+        id="boot-loading"
+        style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#0b1e4b;padding:2rem;text-align:center"
+      >
+        <p>Loading SupplySphere…</p>
+      </div>
+    </div>
+    <noscript>
+      <p style="font-family:system-ui,sans-serif;color:#0b1e4b;padding:2rem;text-align:center">
+        SupplySphere needs JavaScript enabled to work. Please enable
+        JavaScript and reload the page.
+      </p>
+    </noscript>
+    <script>
+      // If React has still not mounted after 10 seconds, the bundle
+      // failed to load or threw: say so instead of staying blank.
+      window.addEventListener("load", function () {
+        setTimeout(function () {
+          var boot = document.getElementById("boot-loading");
+          if (boot) {
+            boot.innerHTML =
+              "<p>SupplySphere could not load. Please check your connection and refresh the page.</p>";
+          }
+        }, 10000);
+      });
+    </script>
     <script type="module" src="/src/main.jsx"></script>
     <!-- Chatwoot live chat (Step 11, self-hosted). The SDK bubble is
          hidden: the custom ChatWidget stays the first responder and
