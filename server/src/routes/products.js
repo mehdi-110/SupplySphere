@@ -16,6 +16,7 @@ const Product = require("../models/Product");
 const {
   authenticate,
   requireRole,
+  requireApprovedSupplier,
 } = require("../middleware/auth");
 
 const router = express.Router();
@@ -70,34 +71,54 @@ router.get("/:id", optionalAuth, async (req, res) => {
 });
 
 // Supplier-only from here on. Stock and price updates go through PUT.
-router.post("/", authenticate, requireRole("supplier"), async (req, res) => {
-  try {
-    const product = await Product.create(req.body);
-    return res.status(201).json(product);
-  } catch (err) {
-    return res.status(400).json({ error: err.message });
-  }
-});
-
-router.put("/:id", authenticate, requireRole("supplier"), async (req, res) => {
-  try {
-    const product = await Product.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!product) {
-      return res.status(404).json({ error: "Product not found" });
+// A supplier must be approved by the admin first
+// (requireApprovedSupplier) — a pending supplier applicant cannot
+// create, edit or hide products.
+router.post(
+  "/",
+  authenticate,
+  requireRole("supplier"),
+  requireApprovedSupplier,
+  async (req, res) => {
+    try {
+      const product = await Product.create(req.body);
+      return res.status(201).json(product);
+    } catch (err) {
+      return res.status(400).json({ error: err.message });
     }
-    return res.json(product);
-  } catch (err) {
-    return res.status(400).json({ error: err.message });
   }
-});
+);
+
+router.put(
+  "/:id",
+  authenticate,
+  requireRole("supplier"),
+  requireApprovedSupplier,
+  async (req, res) => {
+    try {
+      const product = await Product.findByIdAndUpdate(
+        req.params.id,
+        req.body,
+        {
+          new: true,
+          runValidators: true,
+        }
+      );
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      return res.json(product);
+    } catch (err) {
+      return res.status(400).json({ error: err.message });
+    }
+  }
+);
 
 router.delete(
   "/:id",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     try {
       const product = await Product.findByIdAndUpdate(

@@ -19,6 +19,7 @@ import {
   Menu,
   Package,
   Receipt,
+  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   UserPlus,
@@ -30,10 +31,12 @@ import Home from "./pages/Home";
 import Catalogue from "./pages/Catalogue";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import RegisterSupplier from "./pages/RegisterSupplier";
 import ForgotPassword from "./pages/ForgotPassword";
 import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
 import Invoices from "./pages/Invoices";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 import SupplierDashboard from "./pages/supplier/Dashboard";
 import Buyers from "./pages/supplier/Buyers";
 import ProductsAdmin from "./pages/supplier/ProductsAdmin";
@@ -215,6 +218,12 @@ function Header() {
       show: isLoggedIn && user.role === "supplier",
     },
     {
+      to: "/admin",
+      label: "Admin",
+      icon: ShieldCheck,
+      show: isLoggedIn && user.role === "admin",
+    },
+    {
       to: "/orders",
       label: "My orders",
       icon: Package,
@@ -296,6 +305,9 @@ function Header() {
               <NavLink to="/login?tab=supplier" className={navLinkClass}>
                 <Briefcase size={17} /> Supplier login
               </NavLink>
+              <NavLink to="/login?tab=admin" className={navLinkClass}>
+                <ShieldCheck size={17} /> Admin login
+              </NavLink>
               <NavLink to="/register" className={navLinkClass}>
                 <UserPlus size={17} /> Register
               </NavLink>
@@ -342,6 +354,12 @@ function Header() {
               >
                 <Briefcase size={18} /> Supplier login
               </Link>
+              <Link
+                to="/login?tab=admin"
+                onClick={() => setMenuOpen(false)}
+              >
+                <ShieldCheck size={18} /> Admin login
+              </Link>
               <Link to="/register" onClick={() => setMenuOpen(false)}>
                 <UserPlus size={18} /> Register
               </Link>
@@ -373,6 +391,45 @@ function RequireSupplier({ children }) {
         <p>Suppliers only — buyers shop in the catalogue.</p>
         <Link className="button" to="/catalogue">
           Back to the catalogue
+        </Link>
+      </div>
+    );
+  }
+  // A supplier who only applied (status "pending") can log in, but
+  // sees this message instead of the dashboard — the server blocks
+  // every supplier route until the admin approves the account.
+  if (user.status !== "approved") {
+    return (
+      <div>
+        <h1 className="page-title">
+          <Briefcase size={26} /> Supplier application pending
+        </h1>
+        <p>
+          Your supplier application is {user.status}. Supplier tools
+          unlock once the admin approves it.
+        </p>
+        <Link className="button" to="/catalogue">
+          Back to the catalogue
+        </Link>
+      </div>
+    );
+  }
+  return children;
+}
+
+function RequireAdmin({ children }) {
+  const { isAdmin, loading, user } = useAuth();
+  if (loading) return <p>Loading...</p>;
+  if (!user) return <Navigate to="/login?tab=admin" replace />;
+  if (!isAdmin) {
+    return (
+      <div>
+        <h1 className="page-title">
+          <ShieldCheck size={26} /> Admin area
+        </h1>
+        <p>Admins only — suppliers manage their store in the supplier area.</p>
+        <Link className="button" to="/">
+          Back to the home page
         </Link>
       </div>
     );
@@ -419,7 +476,18 @@ export default function App() {
             <Route path="/catalogue" element={<Catalogue />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/register-supplier" element={<RegisterSupplier />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route
+              path="/admin"
+              element={
+                <RequireLogin>
+                  <RequireAdmin>
+                    <AdminDashboard />
+                  </RequireAdmin>
+                </RequireLogin>
+              }
+            />
             <Route
               path="/checkout"
               element={

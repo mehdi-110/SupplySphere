@@ -1,5 +1,11 @@
-// Admin routes — supplier-only buyer approval, dashboard counts
-// and sales analytics.
+// Admin routes — supplier and admin work: buyer approval, supplier
+// approval, dashboard counts and sales analytics.
+//
+// Every route here requires a logged-in supplier or admin
+// (authenticate + requireRole("supplier", "admin")), and a supplier
+// must be approved by the admin first (requireApprovedSupplier) — a
+// supplier who only applied (status "pending") cannot approve buyers
+// or see the dashboard. The admin passes both gates automatically.
 //
 // GET  /api/admin/dashboard
 //   Counts for the supplier home page: pending buyers, total buyers,
@@ -10,24 +16,42 @@
 //   the list the supplier works through first.
 // POST /api/admin/buyers/:id/approve — approve a buyer account.
 // POST /api/admin/buyers/:id/reject  — reject a buyer account.
+// GET  /api/admin/stats — admin only. Platform counts: pending and
+//   total suppliers, pending and total buyers, total orders, total
+//   revenue (non-cancelled orders) and total products.
+// GET  /api/admin/suppliers?status=pending|approved|rejected|all
+//   Admin only. List supplier accounts, newest first. Defaults to
+//   pending — the applications the admin works through first.
+// POST /api/admin/suppliers/:id/approve — admin only. Approve a
+//   supplier application; the supplier can then use supplier routes.
+// POST /api/admin/suppliers/:id/reject  — admin only.
+// GET  /api/admin/orders — all orders, newest first, buyer populated.
+// GET  /api/admin/products — all products, newest first.
 // GET  /api/admin/analytics
 //   Total sales, orders by status, top 5 products by packs sold,
 //   top 5 buyers by total spent, and monthly sales for the last
 //   6 months. All figures come from the Order collection, so they
 //   always match the orders the supplier can see.
 //
-// Every route here requires a supplier JWT (authenticate +
-// requireRole("supplier")). Buyers get 403 on all of them.
+// The three pending buyer accounts from 2026-12-06 (sanaullah khan,
+// James Bond, Test Buyer 12324) are left untouched by this change —
+// the admin approves or rejects them from the admin panel, never
+// automatically.
 
 const express = require("express");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const User = require("../models/User");
-const { authenticate, requireRole } = require("../middleware/auth");
+const {
+  authenticate,
+  requireRole,
+  requireAdmin,
+  requireApprovedSupplier,
+} = require("../middleware/auth");
 
 const router = express.Router();
 
-router.use(authenticate, requireRole("supplier"));
+router.use(authenticate, requireRole("supplier", "admin"), requireApprovedSupplier);
 
 // Low stock means 10 packs or fewer on hand. The dashboard lists
 // these first so the supplier can reorder before a product runs out.
@@ -84,26 +108,30 @@ router.get("/buyers", async (req, res) => {
   }
 });
 
-async function setBuyerStatus(req, res, status) {
+async function setAccountStatus(req, res, role, status) {
   try {
-    const buyer = await User.findOne({
+    const account = await User.findOne({
       _id: req.params.id,
-      role: "buyer",
+      role,
     });
-    if (!buyer) {
-      return res.status(404).json({ error: "Buyer not found" });
+    if (!account) {
+      return res.status(404).json({ error: `${role} not found` });
     }
-    if (buyer.status === status) {
+    if (account.status === status) {
       return res
         .status(400)
-        .json({ error: `This buyer is already ${status}` });
+        .json({ error: `This ${role} is already ${status}` });
     }
-    buyer.status = status;
-    await buyer.save();
-    return res.json(buyer);
+    account.status = status;
+    await account.save();
+    return res.json(account);
   } catch (err) {
-    return res.status(500).json({ error: "Failed to update buyer" });
+    return res.status(500).json({ error: `Failed to update ${role}` });
   }
+}
+
+async function setBuyerStatus(req, res, status) {
+  return setAccountStatus(req, res, "buyer", status);
 }
 
 router.post("/buyers/:id/approve", (req, res) =>
@@ -113,6 +141,90 @@ router.post("/buyers/:id/approve", (req, res) =>
 router.post("/buyers/:id/reject", (req, res) =>
   setBuyerStatus(req, res, "rejected")
 );
+
+// --- Admin only: supplier applications and platform stats ---
+
+router.get("/stats", requireAdmin, async (req, res) => {
+  try {
+    const [
+      pendingSuppliers,
+      totalSuppliers,
+      pendingBuyers,
+      totalBuyers,
+      totalOrders,
+      totalProducts,
+      revenue,
+    ] = await Promise.all([
+      User.countDocuments({ role: "supplier", status: "pending" }),
+      User.countDocuments({ role: "supplier" }),
+      User.countDocuments({ role: "buyer", status: "pending" }),
+      User.countDocuments({ role: "buyer" }),
+      Order.countDocuments(),
+      Product.countDocuments(),
+      Order.aggregate([
+        { $match: { status: { $ne: "cancelled" } } },
+        { $group: { _id: null, total: { $sum: "$total" } } },
+      ]),
+    ]);
+    return res.json({
+      pendingSuppliers,
+      totalSuppliers,
+      pendingBuyers,
+      totalBuyers,
+      totalOrders,
+      totalProducts,
+      totalRevenue: revenue.length ? revenue[0].total : 0,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to load admin stats" });
+  }
+});
+
+router.get("/suppliers", requireAdmin, async (req, res) => {
+  try {
+    const status = req.query.status || "pending";
+    const filter = { role: "supplier" };
+    if (status !== "all") {
+      if (!["pending", "approved", "rejected"].includes(status)) {
+        return res.status(400).json({ error: "Invalid supplier status" });
+      }
+      filter.status = status;
+    }
+    const suppliers = await User.find(filter).sort({ createdAt: -1 });
+    return res.json(suppliers);
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to list suppliers" });
+  }
+});
+
+router.post("/suppliers/:id/approve", requireAdmin, (req, res) =>
+  setAccountStatus(req, res, "supplier", "approved")
+);
+
+router.post("/suppliers/:id/reject", requireAdmin, (req, res) =>
+  setAccountStatus(req, res, "supplier", "rejected")
+);
+
+router.get("/orders", async (req, res) => {
+  try {
+    const orders = await Order.find()
+      .populate("buyer", "name businessName email")
+      .populate("items.product", "name category packSize")
+      .sort({ createdAt: -1 });
+    return res.json(orders);
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to list orders" });
+  }
+});
+
+router.get("/products", async (req, res) => {
+  try {
+    const products = await Product.find().sort({ createdAt: -1 });
+    return res.json(products);
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to list products" });
+  }
+});
 
 router.get("/analytics", async (req, res) => {
   try {

@@ -27,6 +27,7 @@ const {
   authenticate,
   requireRole,
   requireApprovedBuyer,
+  requireApprovedSupplier,
 } = require("../middleware/auth");
 
 const router = express.Router();
@@ -143,7 +144,12 @@ router.get("/mine", authenticate, requireRole("buyer"), async (req, res) => {
   }
 });
 
-router.get("/", authenticate, requireRole("supplier"), async (req, res) => {
+router.get(
+  "/",
+  authenticate,
+  requireRole("supplier"),
+  requireApprovedSupplier,
+  async (req, res) => {
   try {
     const filter = {};
     if (req.query.status) {
@@ -174,6 +180,14 @@ router.get("/:id", authenticate, async (req, res) => {
       return res
         .status(403)
         .json({ error: "You can only view your own orders" });
+    }
+    // A supplier applicant (pending) may not open other people's
+    // orders even by id — only an approved supplier can.
+    if (req.user.role === "supplier" && req.user.status !== "approved") {
+      return res.status(403).json({
+        error:
+          "Your supplier account is not approved yet. Supplier tools unlock after admin approval.",
+      });
     }
     return res.json(order);
   } catch (err) {
@@ -247,6 +261,7 @@ router.patch(
   "/:id/status",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     const { status } = req.body || {};
     if (![...STATUS_FLOW, "cancelled"].includes(status)) {

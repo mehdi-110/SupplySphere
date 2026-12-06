@@ -1,8 +1,13 @@
-// User model — business buyers and supplier staff.
+// User model — business buyers, supplier staff and the admin.
 //
 // A buyer registers for a business account. The supplier approves it
 // (status "approved") before the buyer can see wholesale prices or
 // place orders. See middleware/auth.js (requireApprovedBuyer).
+// A supplier applies via POST /api/auth/register-supplier and is
+// "pending" until the admin approves them; a pending supplier cannot
+// use any supplier route (see requireApprovedSupplier). The single
+// admin account is created by the seed script
+// (server/src/seed/seed.js) and approves suppliers and buyers.
 // passwordHash is never returned in queries: it is excluded from the
 // schema's default selection (select: false) and from toJSON output.
 
@@ -72,7 +77,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["buyer", "supplier"],
+      enum: ["buyer", "supplier", "admin"],
       default: "buyer",
     },
     status: {

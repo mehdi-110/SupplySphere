@@ -1152,17 +1152,24 @@ form textarea:focus {
   letter-spacing: -0.02em;
 }
 
-/* Login role tabs: Buyer / Supplier. Active tab is solid navy with
-   a gold underline; inactive tabs are quiet grey. */
+/* Login role tabs: Buyer / Supplier / Admin. Active tab is solid navy
+   with a gold underline; inactive tabs are quiet grey. Three tabs
+   share one row on wide screens and stack on narrow ones. */
 .auth-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 0.4rem;
   margin: 0.4rem 0 0.9rem;
   padding: 0.3rem;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #f1f4f8;
+}
+
+@media (max-width: 560px) {
+  .auth-tabs {
+    grid-template-columns: 1fr;
+  }
 }
 
 .auth-tab {

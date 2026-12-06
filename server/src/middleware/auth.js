@@ -7,12 +7,22 @@
 //
 // requireRole("supplier") allows only supplier staff. Buyers use
 // requireRole("buyer"), or no role check when both roles are allowed.
+// requireAdmin is the admin gate: only the admin account (seeded by
+// server/src/seed/seed.js) passes. The admin approves new suppliers
+// and buyers and can use every supplier route too.
 //
 // requireApprovedBuyer is the wholesale gate from the project brief:
 // a buyer can only see wholesale prices and place orders after the
 // supplier has approved the business account (status "approved").
-// Supplier staff pass this gate automatically; pending or rejected
-// buyers are rejected with 403.
+// Supplier staff and the admin pass this gate automatically; pending
+// or rejected buyers are rejected with 403.
+//
+// requireApprovedSupplier is the matching gate for suppliers: a
+// supplier account can only use supplier routes after the admin has
+// approved it. This matters because suppliers can now apply for an
+// account themselves (POST /api/auth/register-supplier) — a pending
+// supplier must not be able to manage products, orders or buyers
+// before approval. The admin passes automatically.
 
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
@@ -54,12 +64,13 @@ function requireRole(...roles) {
   };
 }
 
-// Wholesale gate: supplier staff always pass; buyers must be approved.
+// Wholesale gate: supplier staff and the admin always pass; buyers
+// must be approved.
 function requireApprovedBuyer(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ error: "Authentication required" });
   }
-  if (req.user.role === "supplier") {
+  if (req.user.role === "supplier" || req.user.role === "admin") {
     return next();
   }
   if (req.user.role === "buyer" && req.user.status === "approved") {
@@ -71,4 +82,45 @@ function requireApprovedBuyer(req, res, next) {
   });
 }
 
-module.exports = { authenticate, requireRole, requireApprovedBuyer };
+// Supplier gate: the admin always passes; a supplier must be approved
+// by the admin first (see POST /api/admin/suppliers/:id/approve).
+function requireApprovedSupplier(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  if (req.user.role === "admin") {
+    return next();
+  }
+  if (req.user.role === "supplier" && req.user.status === "approved") {
+    return next();
+  }
+  if (req.user.role === "supplier") {
+    return res.status(403).json({
+      error:
+        "Your supplier account is not approved yet. Supplier tools unlock after admin approval.",
+    });
+  }
+  return res.status(403).json({
+    error: "You do not have permission for this action",
+  });
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  if (req.user.role !== "admin") {
+    return res
+      .status(403)
+      .json({ error: "You do not have permission for this action" });
+  }
+  return next();
+}
+
+module.exports = {
+  authenticate,
+  requireRole,
+  requireApprovedBuyer,
+  requireApprovedSupplier,
+  requireAdmin,
+};

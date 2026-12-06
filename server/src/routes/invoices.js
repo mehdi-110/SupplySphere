@@ -13,7 +13,11 @@
 const express = require("express");
 const Invoice = require("../models/Invoice");
 const Order = require("../models/Order");
-const { authenticate, requireRole } = require("../middleware/auth");
+const {
+  authenticate,
+  requireRole,
+  requireApprovedSupplier,
+} = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -25,11 +29,16 @@ async function nextInvoiceNumber() {
   return `INV-${year}-${String(count + 1).padStart(4, "0")}`;
 }
 
-router.post("/", authenticate, requireRole("supplier"), async (req, res) => {
-  const { orderId, dueDays } = req.body || {};
-  if (!orderId) {
-    return res.status(400).json({ error: "orderId is required" });
-  }
+router.post(
+  "/",
+  authenticate,
+  requireRole("supplier"),
+  requireApprovedSupplier,
+  async (req, res) => {
+    const { orderId, dueDays } = req.body || {};
+    if (!orderId) {
+      return res.status(400).json({ error: "orderId is required" });
+    }
   try {
     const order = await Order.findById(orderId);
     if (!order) {
@@ -88,6 +97,14 @@ router.get("/:id", authenticate, async (req, res) => {
         .status(403)
         .json({ error: "You can only view your own invoices" });
     }
+    // A supplier applicant (pending) may not open invoices even by
+    // id — only an approved supplier can.
+    if (req.user.role === "supplier" && req.user.status !== "approved") {
+      return res.status(403).json({
+        error:
+          "Your supplier account is not approved yet. Supplier tools unlock after admin approval.",
+      });
+    }
     return res.json(invoice);
   } catch (err) {
     return res.status(500).json({ error: "Failed to load invoice" });
@@ -98,6 +115,7 @@ router.patch(
   "/:id/overdue",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     try {
       const invoice = await Invoice.findByIdAndUpdate(

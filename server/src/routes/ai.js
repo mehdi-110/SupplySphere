@@ -22,7 +22,12 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const { authenticate, requireRole, requireApprovedBuyer } = require("../middleware/auth");
+const {
+  authenticate,
+  requireRole,
+  requireApprovedBuyer,
+  requireApprovedSupplier,
+} = require("../middleware/auth");
 const chatbot = require("../services/chatbot");
 const { recommendForBuyer } = require("../services/recommendations");
 const { suggestReorders } = require("../services/autoReorder");
@@ -133,6 +138,7 @@ router.get(
   "/reorder-suggestions",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     try {
       const suggestions = await suggestReorders();
@@ -147,6 +153,7 @@ router.post(
   "/invoice-reminders/run",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     try {
       const markedOverdue = await markOverdue();
@@ -180,6 +187,7 @@ router.post(
   "/low-stock-alert/run",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     try {
       const suggestions = await suggestReorders();

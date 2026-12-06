@@ -5,6 +5,13 @@
 //   supplier approves the account. The first supplier account is created
 //   by the seed script (server/src/seed/seed.js), not by this route:
 //   registering here always creates a buyer.
+// POST /api/auth/register-supplier — a supplier applies for a supplier
+//   account (name, business name, email, password, phone, address).
+//   The account is created with role "supplier" and status "pending";
+//   the admin approves it (POST /api/admin/suppliers/:id/approve)
+//   before it can use any supplier route (requireApprovedSupplier).
+//   Like buyer registration, email OTP verification is enforced when
+//   email is configured.
 // POST /api/auth/login — checks email + password, returns a JWT.
 //   Google-only accounts (no passwordHash) cannot log in this way.
 // POST /api/auth/google — Google Sign-In. The client sends the Google
@@ -140,6 +147,70 @@ router.post("/register", async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ error: "Failed to register account" });
+  }
+});
+
+// Supplier application: creates a supplier account with status
+// "pending". The admin approves it before it can use any supplier
+// route. A supplier is a wholesale business, so businessType is
+// recorded as "office" — the form does not ask for it.
+// Email OTP verification is enforced exactly like buyer registration
+// when email is configured.
+router.post("/register-supplier", async (req, res) => {
+  const { name, businessName, email, password, phone, address } =
+    req.body || {};
+  if (!name || !businessName || !email || !password) {
+    return res.status(400).json({
+      error: "Name, business name, email and password are required",
+    });
+  }
+  if (password.length < 8) {
+    return res
+      .status(400)
+      .json({ error: "Password must be at least 8 characters" });
+  }
+  try {
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing) {
+      return res
+        .status(409)
+        .json({ error: "An account with this email already exists" });
+    }
+    if (isEmailConfigured()) {
+      const verified = await otpService.hasVerifiedOtp(
+        email.toLowerCase(),
+        "signup"
+      );
+      if (!verified) {
+        return res.status(403).json({
+          error:
+            "Please verify your email address with the code we sent before creating the account.",
+          code: "EMAIL_NOT_VERIFIED",
+        });
+      }
+    }
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await User.create({
+      name,
+      businessName,
+      email: email.toLowerCase(),
+      passwordHash,
+      phone: phone || "",
+      address: address || "",
+      businessType: "office",
+      role: "supplier",
+      status: "pending",
+      emailVerified: isEmailConfigured(),
+    });
+    await otpService.consumeOtp(email.toLowerCase(), "signup");
+    return res.status(201).json({
+      message:
+        "Supplier application received. It is pending approval; supplier tools unlock after the admin approves it.",
+      user,
+      token: signToken(user),
+    });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to register supplier" });
   }
 });
 

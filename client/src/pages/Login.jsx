@@ -1,11 +1,11 @@
 // Login page: email and password, or Continue with Google, returns a
 // JWT via AuthContext.
 //
-// Two tabs — Buyer Login and Supplier Login — so everyone can see
-// where they belong. A buyer goes to the catalogue on success; a
-// supplier goes to the supplier dashboard (/supplier). The role comes
-// from the logged-in user, so the same form and the same Google
-// button work on both tabs.
+// Three tabs — Buyer Login, Supplier Login and Admin Login — so
+// everyone can see where they belong. A buyer goes to the catalogue
+// on success; a supplier goes to the supplier dashboard (/supplier);
+// the admin goes to the admin panel (/admin). The role comes from the
+// logged-in user, so the same form works on every tab.
 //
 // Google Sign-In: the Google button returns an ID token, which is sent
 // to the server for verification. If the Google account has no
@@ -14,7 +14,9 @@
 // with the same token. A Google-created account is a buyer pending
 // approval, exactly like a normal registration — so on the Supplier
 // tab that case is an error instead ("no supplier account exists for
-// this Google account"), never a business-details form.
+// this Google account"), never a business-details form. The Admin tab
+// has no Google button at all: admins sign in with email and password
+// only, so a Google account can never become an admin by signing in.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -24,6 +26,7 @@ import {
   LoaderCircle,
   LogIn,
   Package,
+  ShieldCheck,
   ShoppingBag,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -37,17 +40,49 @@ const BUSINESS_TYPES = [
 
 // Where a signed-in user lands, by role.
 function landingFor(user) {
-  return user && user.role === "supplier" ? "/supplier" : "/catalogue";
+  if (!user) return "/catalogue";
+  if (user.role === "admin") return "/admin";
+  if (user.role === "supplier") return "/supplier";
+  return "/catalogue";
+}
+
+const TABS = [
+  {
+    id: "buyer",
+    label: "Buyer Login",
+    icon: ShoppingBag,
+    note: "Retailers, schools and offices log in here to order at wholesale prices.",
+    heading: "Welcome back!",
+  },
+  {
+    id: "supplier",
+    label: "Supplier Login",
+    icon: Briefcase,
+    note: "Supplier staff log in here to manage buyers, products, orders and invoices.",
+    heading: "Supplier sign-in",
+  },
+  {
+    id: "admin",
+    label: "Admin Login",
+    icon: ShieldCheck,
+    note: "Admins log in here to approve new suppliers and buyers, and manage orders and products.",
+    heading: "Admin sign-in",
+  },
+];
+
+function tabFromParams(searchParams) {
+  const tab = searchParams.get("tab");
+  if (tab === "supplier" || tab === "admin") return tab;
+  return "buyer";
 }
 
 export default function Login() {
   const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  // ?tab=supplier pre-selects the Supplier tab (header/footer links).
-  const [tab, setTab] = useState(
-    searchParams.get("tab") === "supplier" ? "supplier" : "buyer"
-  );
+  // ?tab=supplier or ?tab=admin pre-selects that tab (header/footer
+  // links); anything else is the Buyer tab.
+  const [tab, setTab] = useState(() => tabFromParams(searchParams));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -61,11 +96,14 @@ export default function Login() {
   const [businessType, setBusinessType] = useState("school");
 
   const isSupplierTab = tab === "supplier";
+  const isAdminTab = tab === "admin";
+  const activeTab = TABS.find((t) => t.id === tab) || TABS[0];
+  const ActiveIcon = activeTab.icon;
 
   // Follow ?tab= when the link is tapped while already on /login
   // (header/footer links), so the tab always matches the URL.
   useEffect(() => {
-    setTab(searchParams.get("tab") === "supplier" ? "supplier" : "buyer");
+    setTab(tabFromParams(searchParams));
   }, [searchParams]);
 
   function switchTab(nextTab) {
@@ -74,7 +112,7 @@ export default function Login() {
     setNotice("");
     setNeedsBusiness(false);
     setSearchParams(
-      nextTab === "supplier" ? { tab: "supplier" } : {},
+      nextTab === "buyer" ? {} : { tab: nextTab },
       { replace: true }
     );
   }
@@ -146,9 +184,9 @@ export default function Login() {
     <div className="auth-split">
       <div className="auth-visual">
         <span className="auth-icon">
-          {isSupplierTab ? <Briefcase size={26} /> : <LogIn size={26} />}
+          <ActiveIcon size={26} />
         </span>
-        <h2>{isSupplierTab ? "Supplier sign-in" : "Welcome back!"}</h2>
+        <h2>{activeTab.heading}</h2>
         <p>
           <Package size={17} /> Wholesale stationery, one click away.
         </p>
@@ -156,30 +194,24 @@ export default function Login() {
       <div className="auth-form">
         <h1>Log in</h1>
         <div className="auth-tabs" role="tablist" aria-label="Log in as">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isSupplierTab}
-            className={isSupplierTab ? "auth-tab" : "auth-tab auth-tab-active"}
-            onClick={() => switchTab("buyer")}
-          >
-            <ShoppingBag size={17} /> Buyer Login
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isSupplierTab}
-            className={isSupplierTab ? "auth-tab auth-tab-active" : "auth-tab"}
-            onClick={() => switchTab("supplier")}
-          >
-            <Briefcase size={17} /> Supplier Login
-          </button>
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = t.id === tab;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={active ? "auth-tab auth-tab-active" : "auth-tab"}
+                onClick={() => switchTab(t.id)}
+              >
+                <Icon size={17} /> {t.label}
+              </button>
+            );
+          })}
         </div>
-        <p className="auth-tab-note">
-          {isSupplierTab
-            ? "Supplier staff log in here to manage buyers, products, orders and invoices."
-            : "Retailers, schools and offices log in here to order at wholesale prices."}
-        </p>
+        <p className="auth-tab-note">{activeTab.note}</p>
         {error && <p className="error">{error}</p>}
         {notice && <p className="notice">{notice}</p>}
         {needsBusiness ? (
@@ -260,14 +292,23 @@ export default function Login() {
             <p>
               <Link to="/forgot-password">Forgot password?</Link>
             </p>
-            <div className="auth-divider">
-              <span>or</span>
-            </div>
-            <GoogleSignInButton
-              onToken={handleGoogleToken}
-              onError={(message) => setError(message)}
-              disabled={busy}
-            />
+            {isAdminTab ? (
+              <p className="muted">
+                <ShieldCheck size={15} /> Admins sign in with email and
+                password only.
+              </p>
+            ) : (
+              <>
+                <div className="auth-divider">
+                  <span>or</span>
+                </div>
+                <GoogleSignInButton
+                  onToken={handleGoogleToken}
+                  onError={(message) => setError(message)}
+                  disabled={busy}
+                />
+              </>
+            )}
           </>
         )}
         <p>
@@ -277,7 +318,14 @@ export default function Login() {
           </Link>
         </p>
         <p>
-          {isSupplierTab ? (
+          {isAdminTab ? (
+            <>
+              Buying for a business?{" "}
+              <Link to="/login">
+                Buyer login <ArrowRight size={15} />
+              </Link>
+            </>
+          ) : isSupplierTab ? (
             <>
               Buying for a business?{" "}
               <Link to="/login">
@@ -293,6 +341,14 @@ export default function Login() {
             </>
           )}
         </p>
+        {!isAdminTab && (
+          <p>
+            Want to sell as a supplier?{" "}
+            <Link to="/register-supplier">
+              Apply here <ArrowRight size={15} />
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

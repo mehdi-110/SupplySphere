@@ -48,7 +48,11 @@ const express = require("express");
 const Invoice = require("../models/Invoice");
 const Order = require("../models/Order");
 const Payment = require("../models/Payment");
-const { authenticate, requireRole } = require("../middleware/auth");
+const {
+  authenticate,
+  requireRole,
+  requireApprovedSupplier,
+} = require("../middleware/auth");
 const payfast = require("../services/payfast");
 const {
   PAYMENT_METHODS,
@@ -114,8 +118,13 @@ function frontendBaseUrl() {
 
 // --- Supplier: record a payment directly (unchanged behaviour) ---
 
-router.post("/", authenticate, requireRole("supplier"), async (req, res) => {
-  const { orderId, amount, method, reference, paidAt } = req.body || {};
+router.post(
+  "/",
+  authenticate,
+  requireRole("supplier"),
+  requireApprovedSupplier,
+  async (req, res) => {
+    const { orderId, amount, method, reference, paidAt } = req.body || {};
   if (!orderId || amount === undefined) {
     return res
       .status(400)
@@ -238,6 +247,7 @@ router.post(
   "/:id/verify",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     try {
       const payment = await Payment.findById(req.params.id);
@@ -263,6 +273,7 @@ router.post(
   "/:id/reject",
   authenticate,
   requireRole("supplier"),
+  requireApprovedSupplier,
   async (req, res) => {
     try {
       const payment = await Payment.findById(req.params.id);

@@ -2,14 +2,21 @@
 //
 // Run: npm run seed  (from the server/ directory)
 // Reads MONGODB_URI from .env. The demo passwords come from
-// SEED_SUPPLIER_PASSWORD and SEED_BUYER_PASSWORD in the environment;
-// if either is not set, the script stops instead of inventing a
-// password, so no real password ever lands in the repository.
+// SEED_SUPPLIER_PASSWORD, SEED_BUYER_PASSWORD and SEED_ADMIN_PASSWORD
+// in the environment; if the supplier or buyer password is not set,
+// the script stops instead of inventing a password, so no real
+// password ever lands in the repository. The admin account is seeded
+// only when SEED_ADMIN_PASSWORD is set — otherwise it is skipped with
+// a warning, so older setups keep working.
 //
 // Idempotent: it only touches documents it owns. Products are matched
 // by name, the demo users by email, so running the seed twice updates
 // the same sample rows instead of duplicating them. Nothing else in
 // the database is deleted.
+//
+// The admin password belongs in /opt/supplysphere/.seed-credentials
+// on the VPS (chmod 600), next to the supplier and buyer passwords —
+// never in the repository, never printed in chat.
 
 require("dotenv").config();
 const mongoose = require("mongoose");
@@ -176,6 +183,31 @@ async function seed() {
     },
     { upsert: true, new: true, runValidators: true }
   );
+
+  // The admin account approves new suppliers (and buyers) from the
+  // admin panel (/admin). Only seeded when SEED_ADMIN_PASSWORD is
+  // set; older setups without it keep working.
+  if (process.env.SEED_ADMIN_PASSWORD) {
+    const adminHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD, 10);
+    await User.findOneAndUpdate(
+      { email: "admin@supplysphere.local" },
+      {
+        name: "SupplySphere Admin",
+        businessName: "SupplySphere",
+        email: "admin@supplysphere.local",
+        passwordHash: adminHash,
+        businessType: "office",
+        role: "admin",
+        status: "approved",
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+    console.log("Seeded admin account admin@supplysphere.local.");
+  } else {
+    console.log(
+      "SEED_ADMIN_PASSWORD is not set — admin account not seeded."
+    );
+  }
 
   console.log(`Seeded ${SAMPLE_PRODUCTS.length} products and 2 demo accounts.`);
   await mongoose.disconnect();

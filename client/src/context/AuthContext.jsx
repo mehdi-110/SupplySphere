@@ -102,6 +102,22 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Supplier application: same shape as buyer registration, but the
+  // server creates a supplier account with status "pending". The
+  // admin approves it before any supplier route works.
+  async function registerSupplier(form) {
+    try {
+      const res = await api.post("/auth/register-supplier", form);
+      saveSession(res.data.user, res.data.token);
+      return { ok: true, message: res.data.message };
+    } catch (err) {
+      return {
+        ok: false,
+        error: apiErrorMessage(err, "Supplier application failed"),
+      };
+    }
+  }
+
   // Google Sign-In: send the Google ID token to the server, which
   // verifies it with Google. `extra` carries businessName and
   // businessType when a new business account must be created; the
@@ -173,8 +189,14 @@ export function AuthProvider({ children }) {
     isApprovedBuyer:
       Boolean(user) && user.role === "buyer" && user.status === "approved",
     isSupplier: Boolean(user) && user.role === "supplier",
+    isApprovedSupplier:
+      Boolean(user) &&
+      user.role === "supplier" &&
+      user.status === "approved",
+    isAdmin: Boolean(user) && user.role === "admin",
     login,
     register,
+    registerSupplier,
     googleLogin,
     sendOtp,
     verifyOtp,

@@ -104,6 +104,7 @@ export default function Footer() {
             <Link to="/invoices">Invoices</Link>
             <Link to="/login">Log in</Link>
             <Link to="/login?tab=supplier">Supplier login</Link>
+            <Link to="/login?tab=admin">Admin login</Link>
             <Link to="/register">Register</Link>
           </div>
 
