@@ -932,6 +932,76 @@ textarea {
   width: 100%;
 }
 
+/* Catalogue quantity picker: minus / number / plus, pinned to the
+   bottom of the card just above the Add button. The number is always
+   clamped to MOQ..stock by the component, so the input can never hold
+   a quantity the cart would reject. */
+.qty-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.qty-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.qty-btn:hover:not(:disabled) {
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+
+.qty-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qty-input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-weight: 800;
+  color: var(--navy);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.45rem 0.3rem;
+  background: var(--card);
+}
+
+.qty-input:focus {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+/* Hide the spinner arrows: the minus/plus buttons are the stepper. */
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.qty-input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -2404,6 +2474,17 @@ img {
 
   .product-card .button {
     min-height: 44px;
+  }
+
+  /* Narrow cards: the picker keeps its minus/plus buttons at a
+     tappable size and the number shrinks instead of overflowing. */
+  .qty-picker {
+    gap: 0.35rem;
+  }
+
+  .qty-btn {
+    width: 2rem;
+    min-height: 2rem;
   }
 
   .stat-strip,

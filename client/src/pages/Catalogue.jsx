@@ -2,7 +2,10 @@
 // Prices are only included by the API for approved buyers and supplier
 // staff, so this page must never invent a price: when pricePerPack is
 // missing it says so plainly. Adding to the cart is only possible for
-// approved buyers, and the quantity always starts at the MOQ.
+// approved buyers. Each card has a quantity picker: the chosen packs
+// start at the MOQ, never go below it and never above available stock
+// (the same MOQ..stock rule the cart enforces), and the Add button adds
+// exactly the chosen amount.
 // Visual first: real product photos, icon category chips, badges —
 // no long descriptions.
 import { useEffect, useMemo, useState } from "react";
@@ -15,8 +18,10 @@ import {
   Hash,
   LayoutGrid,
   Lock,
+  Minus,
   Package,
   PackageSearch,
+  Plus,
   ShoppingBag,
   ShoppingCart,
 } from "lucide-react";
@@ -32,6 +37,17 @@ import {
   formatMoney,
 } from "../utils/money";
 
+// Same rule as the cart's clampQty: a quantity is always a whole number
+// of packs, never below the MOQ and never above available stock.
+function clampPickerQty(product, qty) {
+  const moq = Number(product.moq) || 0;
+  const stock = Number(product.stock);
+  const wanted = Math.floor(Number(qty) || 0);
+  if (wanted < moq) return moq;
+  if (Number.isFinite(stock) && wanted > stock) return stock;
+  return wanted;
+}
+
 export default function Catalogue() {
   const { isApprovedBuyer, isLoggedIn, user } = useAuth();
   const { addToCart, items } = useCart();
@@ -43,6 +59,10 @@ export default function Catalogue() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [addedId, setAddedId] = useState(null);
+  // Chosen packs per product, keyed by product id. Absent means "not
+  // picked yet": the picker then starts at the MOQ (or the quantity
+  // already in the cart, if that is higher).
+  const [qtyById, setQtyById] = useState({});
 
   useEffect(() => {
     let cancelled = false;
@@ -77,8 +97,22 @@ export default function Catalogue() {
     return line ? line.qtyPacks : 0;
   }
 
+  // The quantity the picker shows for a product: an explicit choice if
+  // the buyer made one, otherwise the MOQ — or the quantity already in
+  // the cart when that is higher, so re-adding never silently resets it.
+  function chosenQty(product) {
+    const picked = qtyById[product._id];
+    if (picked !== undefined) return clampPickerQty(product, picked);
+    return Math.max(Number(product.moq) || 0, cartQty(product._id));
+  }
+
+  function setPickedQty(product, qty) {
+    const next = clampPickerQty(product, qty);
+    setQtyById((prev) => ({ ...prev, [product._id]: next }));
+  }
+
   function handleAdd(product) {
-    addToCart(product);
+    addToCart(product, chosenQty(product));
     setAddedId(product._id);
     setTimeout(() => setAddedId(null), 1500);
   }
@@ -153,6 +187,8 @@ export default function Catalogue() {
           const canOrder = isApprovedBuyer;
           const lowStock = product.stock <= 10;
           const CategoryIcon = categoryIcon(product.category);
+          const qty = chosenQty(product);
+          const outOfStock = product.stock < product.moq;
           return (
             <article
               className="product-card"
@@ -198,24 +234,60 @@ export default function Catalogue() {
                   </p>
                 )}
                 {canOrder ? (
-                  <button
-                    className="button"
-                    type="button"
-                    disabled={product.stock < product.moq}
-                    onClick={() => handleAdd(product)}
-                  >
-                    {product.stock < product.moq ? (
-                      "Out of stock"
-                    ) : addedId === product._id ? (
-                      <>
-                        <Check size={18} /> Added!
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart size={18} /> Add {product.moq} packs
-                      </>
+                  <>
+                    {!outOfStock && (
+                      <div className="qty-picker">
+                        <span className="qty-label">Packs</span>
+                        <button
+                          className="qty-btn"
+                          type="button"
+                          aria-label="One pack fewer"
+                          disabled={qty <= product.moq}
+                          onClick={() => setPickedQty(product, qty - 1)}
+                        >
+                          <Minus size={16} />
+                        </button>
+                        <input
+                          className="qty-input"
+                          type="number"
+                          aria-label="Packs to add"
+                          min={product.moq}
+                          max={product.stock}
+                          value={qty}
+                          onChange={(e) =>
+                            setPickedQty(product, Number(e.target.value))
+                          }
+                        />
+                        <button
+                          className="qty-btn"
+                          type="button"
+                          aria-label="One pack more"
+                          disabled={qty >= product.stock}
+                          onClick={() => setPickedQty(product, qty + 1)}
+                        >
+                          <Plus size={16} />
+                        </button>
+                      </div>
                     )}
-                  </button>
+                    <button
+                      className="button"
+                      type="button"
+                      disabled={outOfStock}
+                      onClick={() => handleAdd(product)}
+                    >
+                      {outOfStock ? (
+                        "Out of stock"
+                      ) : addedId === product._id ? (
+                        <>
+                          <Check size={18} /> Added!
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingCart size={18} /> Add {qty} packs
+                        </>
+                      )}
+                    </button>
+                  </>
                 ) : (
                   <p className="muted">
                     <Lock size={14} /> Approved account needed to order.
