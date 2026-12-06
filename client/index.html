@@ -32,6 +32,11 @@
       content="Wholesale stationery ordering portal — bulk schoolbooks, notebooks, pens, paper and more at wholesale prices for retailers, schools and offices."
     />
     <meta name="theme-color" content="#0b1e4b" />
+    <!-- Inline critical paint: body background/margin correct on
+         first paint, before the CSS bundle arrives, so the boot
+         header above never sits on a white page. Matches
+         index.css exactly (body margin 0, background #f7f8fa). -->
+    <style>html,body{margin:0;padding:0;background:#f7f8fa}</style>
     <!-- Open Graph: social preview when the link is shared on WhatsApp, Facebook, etc. -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ss.labthrust.com/" />
@@ -72,13 +77,17 @@
   </head>
   <body>
     <div id="root">
-      <!-- Shown until React mounts. If the JS bundle fails to load, this
-           stays visible instead of a blank white page. -->
-      <div
-        id="boot-loading"
-        style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#0b1e4b;padding:2rem;text-align:center"
-      >
-        <p>Loading SupplySphere…</p>
+      <!-- Shown until React mounts. Deliberately NO visible text or
+           spinner here: on a slow connection the JS bundle takes 1-3s
+           to arrive, and a "Loading SupplySphere..." page that appears
+           on EVERY load and then vanishes looks like an error and
+           destroys trust. First paint is instead a static copy of the
+           real site header on the real page background, so the page
+           simply appears as itself when React mounts. If the bundle
+           never loads at all, the watchdog below (25s) replaces this
+           with a "Still loading" message and a Retry button. -->
+      <div id="boot-loading" style="min-height:100vh;background:#f7f8fa">
+        <div style="background:#0b1e4b;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:800;font-size:1.15rem;letter-spacing:.01em;padding:1rem 1.25rem">SupplySphere</div>
       </div>
     </div>
     <noscript>

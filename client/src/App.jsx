@@ -45,17 +45,31 @@ import Footer from "./components/Footer";
 
 // Error boundary: if any component throws while rendering, React would
 // otherwise unmount the whole tree and leave a blank white page.
-// Self-healing: a transient throw (bad cached data, a flaky render)
-// retries once after ~1 second instead of leaving a dead screen, and
-// the boundary resets whenever the route changes, so navigating away
-// never keeps showing the error. The real error is stored on
-// window.__ssLastError and shown in small text, so a user can report
-// what actually failed instead of a bare "something went wrong".
+// SILENT self-healing: a transient throw retries after 400ms WITHOUT
+// ever showing the error screen first. The old code rendered
+// "Something went wrong" immediately and only cleared it on retry a
+// full second later, so any single transient throw flashed a scary
+// error page that vanished by itself — exactly the trust-destroying
+// flash reported 2026-12-06. While retrying, the boundary renders an
+// invisible blank (same background as the site). The real error screen
+// appears only if the retry ALSO fails, or if the error is still up
+// after 2s. The boundary resets whenever the route changes, so
+// navigating away never keeps showing an error. The real error is
+// stored on window.__ssLastError and shown in small text, so a user
+// can report what actually failed instead of a bare "something went
+// wrong".
 class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null, retried: false };
+    this.state = {
+      hasError: false,
+      error: null,
+      retried: false,
+      showFallback: false,
+    };
     this.retryTimer = null;
+    this.showTimer = null;
+    this.healthyTimer = null;
   }
 
   static getDerivedStateFromError(error) {
@@ -75,19 +89,42 @@ class ErrorBoundary extends Component {
     }
     // Retry once, in case the throw was transient. Only the first
     // failure retries; a second failure shows the fallback screen.
+    // The retry is SILENT: nothing scary is rendered while it runs.
     if (!this.state.retried) {
       this.retryTimer = setTimeout(() => {
         this.setState({ hasError: false, error: null, retried: true });
-      }, 1000);
+        // If the retry holds for 10s, the app is healthy again and a
+        // later, unrelated transient throw earns its own silent retry.
+        this.healthyTimer = setTimeout(() => {
+          if (!this.state.hasError) this.setState({ retried: false });
+        }, 10000);
+      }, 400);
+      // Safety net: if the error is somehow still up after 2s (retry
+      // did not clear it), show the real error screen then.
+      this.showTimer = setTimeout(() => {
+        this.setState((state) =>
+          state.hasError ? { showFallback: true } : null
+        );
+      }, 2000);
+    } else {
+      this.setState({ showFallback: true });
     }
   }
 
   componentWillUnmount() {
     if (this.retryTimer) clearTimeout(this.retryTimer);
+    if (this.showTimer) clearTimeout(this.showTimer);
+    if (this.healthyTimer) clearTimeout(this.healthyTimer);
   }
 
   render() {
     if (this.state.hasError) {
+      // Still inside the silent-retry window: render nothing visible
+      // at all — a blank in the site's own background colour, never
+      // an error page that flashes and vanishes by itself.
+      if (!this.state.showFallback) {
+        return <div style={{ minHeight: "100vh", background: "#f7f8fa" }} />;
+      }
       const message =
         this.state.error && this.state.error.message
           ? this.state.error.message
