@@ -51,7 +51,8 @@ export default function Catalogue() {
     api
       .get("/products", { params })
       .then((res) => {
-        if (!cancelled) setProducts(res.data);
+        if (!cancelled)
+          setProducts(Array.isArray(res.data) ? res.data : []);
       })
       .catch((err) => {
         if (!cancelled) setError(apiErrorMessage(err, "Failed to load the catalogue"));

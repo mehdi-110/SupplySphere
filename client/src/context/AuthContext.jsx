@@ -10,10 +10,36 @@ const AuthContext = createContext(null);
 const TOKEN_KEY = "supplysphere_token";
 const USER_KEY = "supplysphere_user";
 
+// localStorage can throw in storage-blocked WebViews and private
+// modes: every access is guarded so auth can never blank the page.
+function safeGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Session still works in memory; it just does not persist.
+  }
+}
+
+function safeRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore.
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const raw = localStorage.getItem(USER_KEY);
+      const raw = safeGet(USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -24,20 +50,20 @@ export function AuthProvider({ children }) {
   const saveSession = useCallback((nextUser, token) => {
     setUser(nextUser);
     if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
+      safeSet(TOKEN_KEY, token);
     }
-    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    safeSet(USER_KEY, JSON.stringify(nextUser));
   }, []);
 
   const clearSession = useCallback(() => {
     setUser(null);
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+    safeRemove(TOKEN_KEY);
+    safeRemove(USER_KEY);
   }, []);
 
   // On load, validate the stored token against GET /api/auth/me.
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = safeGet(TOKEN_KEY);
     if (!token) {
       setLoading(false);
       return;

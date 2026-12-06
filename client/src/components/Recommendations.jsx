@@ -36,7 +36,12 @@ export default function Recommendations() {
     api
       .get("/ai/recommendations")
       .then((res) => {
-        if (!cancelled) setItems(res.data || []);
+        if (!cancelled)
+          setItems(
+            (Array.isArray(res.data) ? res.data : []).filter(
+              (item) => item && item.product
+            )
+          );
       })
       .catch(() => {
         // Recommendations are a bonus, not a blocker: a failed load

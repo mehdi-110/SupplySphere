@@ -33,6 +33,7 @@ function productName(item) {
 }
 
 function productId(item) {
+  if (!item) return "";
   if (item.product && typeof item.product === "object") {
     return item.product._id;
   }
@@ -56,7 +57,7 @@ export default function Orders() {
     setLoading(true);
     api
       .get("/orders/mine")
-      .then((res) => setOrders(res.data))
+      .then((res) => setOrders(Array.isArray(res.data) ? res.data : []))
       .catch((err) =>
         setError(apiErrorMessage(err, "Failed to load orders"))
       )
@@ -79,7 +80,10 @@ export default function Orders() {
       .then((res) => {
         setSelected(res.data);
         const initial = {};
-        res.data.items.forEach((item) => {
+        const items = Array.isArray(res.data && res.data.items)
+          ? res.data.items
+          : [];
+        items.forEach((item) => {
           initial[productId(item)] = item.qtyPacks;
         });
         setRepeatQty(initial);
@@ -94,7 +98,7 @@ export default function Orders() {
     setRepeatBusy(true);
     try {
       const res = await api.post(`/orders/${selected._id}/repeat`, {
-        items: selected.items.map((item) => ({
+        items: (Array.isArray(selected.items) ? selected.items : []).map((item) => ({
           product: productId(item),
           qtyPacks: Number(repeatQty[productId(item)] ?? item.qtyPacks),
         })),
@@ -208,7 +212,7 @@ export default function Orders() {
                 </tr>
               </thead>
               <tbody>
-                {selected.items.map((item, index) => (
+                {(selected.items || []).map((item, index) => (
                   <tr key={index}>
                     <td>{productName(item)}</td>
                     <td>{item.qtyPacks}</td>
@@ -231,7 +235,7 @@ export default function Orders() {
               <RotateCcw size={19} /> Repeat this order
             </h3>
             <p className="muted">Same order, current prices. Adjust quantities first.</p>
-            {selected.items.map((item) => (
+            {selected.items && selected.items.map((item) => (
               <label key={productId(item)} className="repeat-line">
                 {productName(item)}
                 <input

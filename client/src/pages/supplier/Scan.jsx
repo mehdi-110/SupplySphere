@@ -35,7 +35,7 @@ export default function Scan() {
   const loadProducts = useCallback(() => {
     api
       .get("/products")
-      .then((res) => setProducts(res.data))
+      .then((res) => setProducts(Array.isArray(res.data) ? res.data : []))
       .catch((err) => setError(apiErrorMessage(err, "Failed to load products")))
       .finally(() => setLoading(false));
   }, []);

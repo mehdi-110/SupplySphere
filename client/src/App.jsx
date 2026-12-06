@@ -44,25 +44,54 @@ import ChatWidget from "./components/ChatWidget";
 import Footer from "./components/Footer";
 
 // Error boundary: if any component throws while rendering, React would
-// otherwise unmount the whole tree and leave a blank white page. Show a
-// plain message and a retry button instead, so a mount failure is
-// visible and recoverable.
+// otherwise unmount the whole tree and leave a blank white page.
+// Self-healing: a transient throw (bad cached data, a flaky render)
+// retries once after ~1 second instead of leaving a dead screen, and
+// the boundary resets whenever the route changes, so navigating away
+// never keeps showing the error. The real error is stored on
+// window.__ssLastError and shown in small text, so a user can report
+// what actually failed instead of a bare "something went wrong".
 class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, error: null, retried: false };
+    this.retryTimer = null;
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
   }
 
-  componentDidCatch(error) {
-    console.error("SupplySphere failed to render:", error);
+  componentDidCatch(error, info) {
+    console.error("SupplySphere failed to render:", error, info);
+    try {
+      window.__ssLastError = {
+        message: error && error.message ? error.message : String(error),
+        stack: error && error.stack ? error.stack : "",
+        when: new Date().toISOString(),
+      };
+    } catch {
+      // Never let error reporting throw.
+    }
+    // Retry once, in case the throw was transient. Only the first
+    // failure retries; a second failure shows the fallback screen.
+    if (!this.state.retried) {
+      this.retryTimer = setTimeout(() => {
+        this.setState({ hasError: false, error: null, retried: true });
+      }, 1000);
+    }
+  }
+
+  componentWillUnmount() {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
   }
 
   render() {
     if (this.state.hasError) {
+      const message =
+        this.state.error && this.state.error.message
+          ? this.state.error.message
+          : "Unknown error";
       return (
         <div
           className="container"
@@ -70,6 +99,9 @@ class ErrorBoundary extends Component {
         >
           <h1>Something went wrong</h1>
           <p>SupplySphere could not load this page. Please try again.</p>
+          <p style={{ fontSize: "0.85rem", color: "#666", wordBreak: "break-word" }}>
+            {message}
+          </p>
           <button
             className="button"
             type="button"
@@ -84,6 +116,13 @@ class ErrorBoundary extends Component {
   }
 }
 
+// Wraps the app in the boundary keyed by route, so the boundary
+// resets (and any stuck error clears) whenever the route changes.
+function BoundaryWithRouteReset({ children }) {
+  const location = useLocation();
+  return <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>;
+}
+
 function Header() {
   const { user, isLoggedIn, logout } = useAuth();
   const { items } = useCart();
@@ -91,7 +130,10 @@ function Header() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef(null);
-  const cartCount = items.reduce((sum, line) => sum + line.qtyPacks, 0);
+  const cartCount = items.reduce(
+    (sum, line) => sum + (Number(line && line.qtyPacks) || 0),
+    0
+  );
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
@@ -313,8 +355,14 @@ function RequireApprovedBuyer({ children }) {
 }
 
 export default function App() {
+  // Confirm the tree mounted, so the boot watchdog in index.html
+  // never shows its "still loading" message for a mounted app.
+  useEffect(() => {
+    window.__ssMounted = true;
+  }, []);
+
   return (
-    <ErrorBoundary>
+    <BoundaryWithRouteReset>
       <AuthProvider>
         <CartProvider>
           <Header />
@@ -454,6 +502,6 @@ export default function App() {
         <Footer />
       </CartProvider>
     </AuthProvider>
-    </ErrorBoundary>
+    </BoundaryWithRouteReset>
   );
 }

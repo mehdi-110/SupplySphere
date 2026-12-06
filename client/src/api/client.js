@@ -8,10 +8,29 @@ import axios from "axios";
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
   headers: { "Content-Type": "application/json" },
+  // A hung request must never leave a page on "Loading..." forever:
+  // 15 seconds, then the caller gets an error it can handle.
+  timeout: 15000,
 });
 
+function safeStorageGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("supplysphere_token");
+  const token = safeStorageGet("supplysphere_token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -22,8 +41,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      localStorage.removeItem("supplysphere_token");
-      localStorage.removeItem("supplysphere_user");
+      safeStorageRemove("supplysphere_token");
+      safeStorageRemove("supplysphere_user");
       window.dispatchEvent(new Event("supplysphere:unauthorized"));
     }
     return Promise.reject(error);

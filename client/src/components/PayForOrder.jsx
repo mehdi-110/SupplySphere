@@ -48,7 +48,7 @@ export default function PayForOrder({ order, onPaid }) {
   useEffect(() => {
     api
       .get("/payments/methods")
-      .then((res) => setMethods(res.data))
+      .then((res) => setMethods(Array.isArray(res.data) ? res.data : null))
       .catch(() => setMethods(null));
     api
       .get("/payments")

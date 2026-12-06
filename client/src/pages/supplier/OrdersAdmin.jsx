@@ -45,7 +45,7 @@ export default function OrdersAdmin() {
     const query = statusFilter ? `?status=${statusFilter}` : "";
     api
       .get(`/orders${query}`)
-      .then((res) => setOrders(res.data))
+      .then((res) => setOrders(Array.isArray(res.data) ? res.data : []))
       .catch((err) => setError(apiErrorMessage(err, "Failed to load orders")))
       .finally(() => setLoading(false));
   }, [statusFilter]);

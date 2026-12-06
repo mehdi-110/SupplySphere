@@ -65,7 +65,7 @@ export default function ProductsAdmin() {
     api
       .get("/products")
       .then((res) => {
-        setProducts(res.data);
+        setProducts(Array.isArray(res.data) ? res.data : []);
         const initial = {};
         res.data.forEach((product) => {
           initial[product._id] = {

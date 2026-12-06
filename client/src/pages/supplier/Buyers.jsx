@@ -20,7 +20,7 @@ export default function Buyers() {
     setError("");
     api
       .get(`/admin/buyers?status=${status}`)
-      .then((res) => setBuyers(res.data))
+      .then((res) => setBuyers(Array.isArray(res.data) ? res.data : []))
       .catch((err) => setError(apiErrorMessage(err, "Failed to load buyers")))
       .finally(() => setLoading(false));
   }, [status]);

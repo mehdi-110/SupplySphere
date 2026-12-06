@@ -5,10 +5,26 @@
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Google Fonts, loaded non-blocking: the stylesheet is preloaded
+         and only applied once it arrives, so a slow font fetch can
+         never hold up first paint or the JS bundle. -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+    />
     <link
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SupplySphere — Wholesale Stationery Ordering Portal</title>
     <meta
@@ -72,16 +88,26 @@
       </p>
     </noscript>
     <script>
-      // If React has still not mounted after 10 seconds, the bundle
-      // failed to load or threw: say so instead of staying blank.
-      window.addEventListener("load", function () {
+      // Boot watchdog: only fires if React has still not mounted 25
+      // seconds after the document parsed. The old 10-second timer
+      // started at window load, which waits for Google Fonts, hero
+      // images and the Chatwoot SDK — easily 20+ seconds on a slow
+      // mobile connection — so it cried "could not load" while the
+      // bundle was still legitimately downloading. window.__ssMounted
+      // is set by main.jsx as soon as React renders, so a mounted app
+      // never trips this. The message is honest ("still loading") and
+      // offers a retry instead of a false failure.
+      document.addEventListener("DOMContentLoaded", function () {
         setTimeout(function () {
+          if (window.__ssMounted) return;
           var boot = document.getElementById("boot-loading");
           if (boot) {
             boot.innerHTML =
-              "<p>SupplySphere could not load. Please check your connection and refresh the page.</p>";
+              "<p>Still loading &mdash; this is taking longer than usual.</p>" +
+              '<p><button type="button" onclick="window.location.reload()" ' +
+              'style="margin-top:1rem;padding:0.6rem 1.4rem;border:0;border-radius:8px;background:#0b1e4b;color:#fff;font-size:1rem;cursor:pointer">Retry</button></p>';
           }
-        }, 10000);
+        }, 25000);
       });
     </script>
     <script type="module" src="/src/main.jsx"></script>
@@ -107,11 +133,15 @@
         g.async = true;
         s.parentNode.insertBefore(g, s);
         g.onload = function () {
-          window.chatwootSDK.run({
-            websiteToken: "hzBa3LRbHjJcPmsCXV2DAiWh",
-            baseUrl: BASE_URL,
-            hideMessageBubble: true
-          });
+          // Guarded: if the SDK script loaded but did not define the
+          // global (partial load, blocked request), never throw here.
+          if (window.chatwootSDK) {
+            window.chatwootSDK.run({
+              websiteToken: "hzBa3LRbHjJcPmsCXV2DAiWh",
+              baseUrl: BASE_URL,
+              hideMessageBubble: true
+            });
+          }
         };
       })(document, "script");
     </script>

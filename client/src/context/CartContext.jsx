@@ -9,24 +9,62 @@ const CartContext = createContext(null);
 const CART_KEY = "supplysphere_cart";
 
 function clampQty(product, qty) {
+  if (!product || typeof product !== "object") return Math.floor(Number(qty) || 0);
+  const moq = Number(product.moq) || 0;
+  const stock = Number(product.stock);
   const wanted = Math.floor(Number(qty) || 0);
-  if (wanted < product.moq) return product.moq;
-  if (wanted > product.stock) return product.stock;
+  if (wanted < moq) return moq;
+  if (Number.isFinite(stock) && wanted > stock) return stock;
   return wanted;
 }
 
+// A stored cart can be stale or hand-edited: only keep lines that are
+// an object with a product object (with an _id) and a numeric quantity.
+// One bad line must never throw during render and blank the page.
+function isValidLine(line) {
+  return (
+    line &&
+    typeof line === "object" &&
+    line.product &&
+    typeof line.product === "object" &&
+    line.product._id &&
+    Number.isFinite(Number(line.qtyPacks))
+  );
+}
+
+function sanitizeCart(parsed) {
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter(isValidLine)
+    .map((line) => ({
+      product: line.product,
+      qtyPacks: Math.floor(Number(line.qtyPacks)),
+    }));
+}
+
+function readStoredCart() {
+  try {
+    const raw = localStorage.getItem(CART_KEY);
+    return raw ? sanitizeCart(JSON.parse(raw)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredCart(items) {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(items));
+  } catch {
+    // Storage can be full or blocked (private mode, WebView): the
+    // cart still works in memory, it just does not persist.
+  }
+}
+
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(() => {
-    try {
-      const raw = localStorage.getItem(CART_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [items, setItems] = useState(readStoredCart);
 
   useEffect(() => {
-    localStorage.setItem(CART_KEY, JSON.stringify(items));
+    writeStoredCart(items);
   }, [items]);
 
   function addToCart(product, qty) {
@@ -64,9 +102,15 @@ export function CartProvider({ children }) {
   }
 
   const totals = useMemo(() => {
-    const totalPacks = items.reduce((sum, line) => sum + line.qtyPacks, 0);
+    const totalPacks = items.reduce(
+      (sum, line) => sum + (Number(line && line.qtyPacks) || 0),
+      0
+    );
     const subtotal = items.reduce(
-      (sum, line) => sum + line.qtyPacks * (line.product.pricePerPack || 0),
+      (sum, line) =>
+        sum +
+        (Number(line && line.qtyPacks) || 0) *
+          (Number(line && line.product && line.product.pricePerPack) || 0),
       0
     );
     const { rate, discount } = calculateBulkDiscount(subtotal, totalPacks);
