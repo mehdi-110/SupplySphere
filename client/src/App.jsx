@@ -11,6 +11,7 @@
 import { Component, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
+  Briefcase,
   Clock,
   LayoutDashboard,
   LogIn,
@@ -292,6 +293,9 @@ function Header() {
               <NavLink to="/login" className={navLinkClass}>
                 <LogIn size={17} /> Log in
               </NavLink>
+              <NavLink to="/login?tab=supplier" className={navLinkClass}>
+                <Briefcase size={17} /> Supplier login
+              </NavLink>
               <NavLink to="/register" className={navLinkClass}>
                 <UserPlus size={17} /> Register
               </NavLink>
@@ -331,6 +335,12 @@ function Header() {
             <>
               <Link to="/login" onClick={() => setMenuOpen(false)}>
                 <LogIn size={18} /> Log in
+              </Link>
+              <Link
+                to="/login?tab=supplier"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Briefcase size={18} /> Supplier login
               </Link>
               <Link to="/register" onClick={() => setMenuOpen(false)}>
                 <UserPlus size={18} /> Register

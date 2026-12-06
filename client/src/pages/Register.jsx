@@ -246,6 +246,12 @@ export default function Register() {
             Log in <ArrowRight size={15} />
           </Link>
         </p>
+        <p>
+          Are you a supplier?{" "}
+          <Link to="/login?tab=supplier">
+            Log in here <ArrowRight size={15} />
+          </Link>
+        </p>
       </div>
     </div>
   );

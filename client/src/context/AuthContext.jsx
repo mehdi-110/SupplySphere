@@ -84,7 +84,7 @@ export function AuthProvider({ children }) {
     try {
       const res = await api.post("/auth/login", { email, password });
       saveSession(res.data.user, res.data.token);
-      return { ok: true };
+      return { ok: true, user: res.data.user };
     } catch (err) {
       return { ok: false, error: apiErrorMessage(err, "Login failed") };
     }
