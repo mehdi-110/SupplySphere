@@ -302,12 +302,6 @@ function Header() {
               <NavLink to="/login" className={navLinkClass}>
                 <LogIn size={17} /> Log in
               </NavLink>
-              <NavLink to="/login?tab=supplier" className={navLinkClass}>
-                <Briefcase size={17} /> Supplier login
-              </NavLink>
-              <NavLink to="/login?tab=admin" className={navLinkClass}>
-                <ShieldCheck size={17} /> Admin login
-              </NavLink>
               <NavLink to="/register" className={navLinkClass}>
                 <UserPlus size={17} /> Register
               </NavLink>
@@ -347,18 +341,6 @@ function Header() {
             <>
               <Link to="/login" onClick={() => setMenuOpen(false)}>
                 <LogIn size={18} /> Log in
-              </Link>
-              <Link
-                to="/login?tab=supplier"
-                onClick={() => setMenuOpen(false)}
-              >
-                <Briefcase size={18} /> Supplier login
-              </Link>
-              <Link
-                to="/login?tab=admin"
-                onClick={() => setMenuOpen(false)}
-              >
-                <ShieldCheck size={18} /> Admin login
               </Link>
               <Link to="/register" onClick={() => setMenuOpen(false)}>
                 <UserPlus size={18} /> Register
