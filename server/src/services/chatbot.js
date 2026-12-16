@@ -43,6 +43,15 @@ function matchIntent(message) {
   }
   if (
     text.includes("order") &&
+    (text.includes("how many") ||
+      text.includes("total orders") ||
+      text.includes("number of orders") ||
+      text.includes("my orders"))
+  ) {
+    return "order-count";
+  }
+  if (
+    text.includes("order") &&
     (text.includes("status") ||
       text.includes("where") ||
       text.includes("track") ||
@@ -197,6 +206,23 @@ async function ruleAnswer(intent, message, user) {
       handover: true,
     };
   }
+  if (intent === "order-count") {
+    if (!user) {
+      return {
+        reply: "Please log in first so I can look up your orders, then ask again.",
+        handover: false,
+      };
+    }
+    const [total, delivered, pending] = await Promise.all([
+      Order.countDocuments({ buyer: user._id }),
+      Order.countDocuments({ buyer: user._id, status: "delivered" }),
+      Order.countDocuments({ buyer: user._id, status: "pending" }),
+    ]);
+    return {
+      reply: `You have ${total} orders in total (${delivered} delivered, ${pending} pending). You can see them all on your Orders page.`,
+      handover: false,
+    };
+  }
   if (intent === "order-status") {
     if (!user) {
       return {
@@ -345,7 +371,7 @@ async function ollamaAnswer(message, user) {
     "registered business account that a supplier approves. Guide them " +
     "to /register, then /login.";
   if (user) {
-    const [orders, invoices, payments] = await Promise.all([
+    const [orders, invoices, payments, totalOrders, totalInvoices] = await Promise.all([
       Order.find({ buyer: user._id })
         .sort({ createdAt: -1 })
         .limit(5)
@@ -358,6 +384,8 @@ async function ollamaAnswer(message, user) {
         .sort({ createdAt: -1 })
         .limit(5)
         .select("amount method status createdAt"),
+      Order.countDocuments({ buyer: user._id }),
+      Invoice.countDocuments({ buyer: user._id }),
     ]);
     const orderLines = orders.length
       ? orders
@@ -393,6 +421,7 @@ async function ollamaAnswer(message, user) {
       `${user.businessName ? ` (${user.businessName})` : ""}, ` +
       `role ${user.role}, account status ${user.status}` +
       `${approved ? " — wholesale prices ARE visible to them" : " — wholesale prices are NOT visible until a supplier approves the account"}.\n` +
+      `They have ${totalOrders} orders in total and ${totalInvoices} invoices in total. The lists below show only the most recent 5 of each — never report 5 as the total.\n` +
       `Their recent orders (their purchases, not inventory):\n${orderLines}\n` +
       `Their invoices:\n${invoiceLines}\n` +
       `Their payments:\n${paymentLines}`;

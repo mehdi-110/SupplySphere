@@ -125,7 +125,18 @@ async function recommendForBuyer(user, limit) {
         .map((line) => line.replace(/^\d+[.)]\s*/, "").trim())
         .filter(Boolean);
       scored.forEach((item, i) => {
-        if (reasons[i]) item.reason = reasons[i];
+        const reason = reasons[i];
+        if (!reason) return;
+        // The small model often shifts lines: a reason naming a
+        // different product (or an intro line) belongs to another
+        // card, so keep the accurate template reason instead.
+        const lower = reason.toLowerCase();
+        const namesOther = scored.some(
+          (other, j) =>
+            j !== i && lower.includes(other.product.name.toLowerCase())
+        );
+        if (namesOther || lower.startsWith("here are")) return;
+        item.reason = reason;
       });
     }
   }
