@@ -130,7 +130,16 @@ async function sendMessage(phone, text) {
   if (!ready || !client) {
     return { sent: false, reason: "whatsapp-not-ready" };
   }
-  const digits = String(phone || "").replace(/\D/g, "");
+  let digits = String(phone || "").replace(/\D/g, "");
+  // WhatsApp chat ids need the full international number. Pakistani
+  // numbers are usually saved locally (0301...), so convert the
+  // leading 0 to the country code 92; a bare 10-digit mobile
+  // (301...) gets 92 prefixed too.
+  if (digits.startsWith("0")) {
+    digits = "92" + digits.slice(1);
+  } else if (digits.length === 10 && digits.startsWith("3")) {
+    digits = "92" + digits;
+  }
   if (digits.length < 10) {
     return { sent: false, reason: "invalid-phone-number" };
   }
@@ -142,8 +151,10 @@ async function sendMessage(phone, text) {
   }
   try {
     await client.sendMessage(`${digits}@c.us`, text.trim());
+    console.log("WhatsApp message sent to", digits.slice(0, 4) + "***" + digits.slice(-2));
     return { sent: true };
   } catch (err) {
+    console.error("WhatsApp send failed:", err.message);
     return { sent: false, reason: err.message };
   }
 }
