@@ -69,6 +69,9 @@ function orderMessage(order, event) {
     line,
     "",
     `🧾 *Order ID:* ${order._id}`,
+    ...(order.supplierNames
+      ? [`🏪 *Supplier:* ${order.supplierNames}`]
+      : []),
     `💰 *Total:* Rs ${total}`,
     "",
     "🔗 *Track your order:*",

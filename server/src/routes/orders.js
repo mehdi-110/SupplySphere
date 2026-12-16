@@ -82,6 +82,28 @@ async function priceAndCheckLines(rawItems) {
   return { lines, subtotal, totalPacks };
 }
 
+// Unique supplier names behind an order's products, for the buyer
+// email / WhatsApp messages ("Supplier: SupplySphere Wholesale").
+async function supplierNamesFor(lines) {
+  try {
+    const ids = [...new Set(lines.map((l) => String(l.product)))];
+    const products = await Product.find({ _id: { $in: ids } }).populate(
+      "supplier",
+      "name businessName"
+    );
+    const names = [
+      ...new Set(
+        products
+          .map((p) => p.supplier && (p.supplier.businessName || p.supplier.name))
+          .filter(Boolean)
+      ),
+    ];
+    return names.join(", ");
+  } catch (err) {
+    return "";
+  }
+}
+
 function totals(subtotal, totalPacks) {
   const { rate, discount } = calculateBulkDiscount(subtotal, totalPacks);
   return { bulkDiscount: discount, total: subtotal - discount, rate };
@@ -114,6 +136,7 @@ router.post(
       // Step 19 — n8n, fire and forget: n8n sends the order
       // confirmation (Brevo email + WhatsApp). Never awaited and never
       // allowed to fail the order — see services/n8n.js.
+      const supplierNames = await supplierNamesFor(lines);
       require("../services/n8n")
         .postEvent("order.created", {
           orderId: String(order._id),
@@ -121,6 +144,7 @@ router.post(
           buyerEmail: req.user.email,
           buyerName: req.user.businessName || req.user.name,
           buyerPhone: req.user.phone || null,
+          supplierNames,
           total: order.total,
           itemCount: lines.length,
           paymentMethod: order.paymentMethod,
@@ -309,6 +333,7 @@ router.patch(
             "buyer",
             "phone name businessName"
           );
+          populated.supplierNames = await supplierNamesFor(order.items || []);
           await whatsapp.sendOrderNotification(populated, status);
         }
       } catch (err) {
