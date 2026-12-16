@@ -19,10 +19,13 @@ import {
 
 export function formatMoney(value) {
   const n = Number(value) || 0;
-  return n.toLocaleString("en-US", {
+  const formatted = Math.abs(n).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  // Always show the currency: a bare number reads as a quantity,
+  // not a price (catalogue cards showed "960.00 / pack").
+  return n < 0 ? `-Rs ${formatted}` : `Rs ${formatted}`;
 }
 
 export function discountRate(totalPacks) {
