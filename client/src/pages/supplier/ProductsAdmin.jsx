@@ -6,12 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Image as ImageIcon, Lightbulb, LoaderCircle, Package } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/client";
 import {
-  CATEGORIES,
   categoryColor,
   categoryIcon,
   categoryLabel,
   formatMoney,
 } from "../../utils/money";
+import { useCategories } from "../../utils/categories";
 
 const EMPTY_FORM = {
   name: "",
@@ -51,6 +51,8 @@ function ProductThumb({ product }) {
 }
 
 export default function ProductsAdmin() {
+  const categories = useCategories();
+  const [newCategory, setNewCategory] = useState("");
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -103,6 +105,21 @@ export default function ProductsAdmin() {
       loadProducts();
     } catch (err) {
       setError(apiErrorMessage(err, "Could not add this product"));
+    }
+  }
+
+  async function handleAddCategory(event) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    try {
+      const res = await api.post("/categories", { name: newCategory });
+      setNotice(`Category "${res.data.name}" added. It now appears in the catalogue filter.`);
+      setForm((prev) => ({ ...prev, category: res.data.slug }));
+      setNewCategory("");
+      setTimeout(() => window.location.reload(), 1200);
+    } catch (err) {
+      setError(apiErrorMessage(err, "Could not add this category"));
     }
   }
 
@@ -259,6 +276,22 @@ export default function ProductsAdmin() {
       )}
       {!loading && products.length === 0 && <p>No products yet.</p>}
 
+      <h2>Add a new category</h2>
+      <form className="form-page" onSubmit={handleAddCategory}>
+        <label>
+          Category name <span className="req-star" aria-hidden="true">*</span>
+          <input
+            required
+            placeholder="e.g. Geometry Tools"
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+          />
+        </label>
+        <button className="button" type="submit">
+          Add category
+        </button>
+      </form>
+
       <h2>Add a new product</h2>
       <form className="form-page" onSubmit={handleAdd}>
         <label>
@@ -275,7 +308,7 @@ export default function ProductsAdmin() {
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
           >
-            {CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <option key={category} value={category}>
                 {categoryLabel(category)}
               </option>

@@ -11,6 +11,7 @@ const mongoose = require("mongoose");
 
 const authRoutes = require("./routes/auth");
 const productRoutes = require("./routes/products");
+const categoryRoutes = require("./routes/categories");
 const orderRoutes = require("./routes/orders");
 const invoiceRoutes = require("./routes/invoices");
 const paymentRoutes = require("./routes/payments");
@@ -31,6 +32,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/categories", categoryRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/payments", paymentRoutes);

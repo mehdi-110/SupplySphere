@@ -22,8 +22,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Recommendations from "../components/Recommendations";
+import { useCategories } from "../utils/categories";
 import {
-  CATEGORIES,
   categoryColor,
   categoryIcon,
   categoryImage,
@@ -53,6 +53,7 @@ const STATS = [
 ];
 
 export default function Home() {
+  const categories = useCategories();
   const { isLoggedIn, user } = useAuth();
 
   return (
@@ -124,7 +125,7 @@ export default function Home() {
         <ShoppingBag size={24} /> Shop by category
       </h2>
       <div className="category-grid">
-        {CATEGORIES.map((category, i) => {
+        {categories.map((category, i) => {
           const Icon = categoryIcon(category);
           const color = categoryColor(category);
           return (

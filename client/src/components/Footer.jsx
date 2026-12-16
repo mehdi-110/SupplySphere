@@ -18,7 +18,8 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { CATEGORIES, categoryLabel } from "../utils/money";
+import { categoryLabel } from "../utils/money";
+import { useCategories } from "../utils/categories";
 
 const SOCIALS = ["Facebook", "Instagram", "LinkedIn", "YouTube"];
 
@@ -30,6 +31,7 @@ const TRUST_ITEMS = [
 ];
 
 export default function Footer() {
+  const categories = useCategories();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
@@ -110,7 +112,7 @@ export default function Footer() {
 
           <div className="footer-col">
             <h3>Categories</h3>
-            {CATEGORIES.map((slug) => (
+            {categories.map((slug) => (
               <Link key={slug} to={`/catalogue?category=${slug}`}>
                 {categoryLabel(slug)}
               </Link>

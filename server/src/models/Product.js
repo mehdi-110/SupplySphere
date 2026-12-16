@@ -28,7 +28,7 @@ const productSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: CATEGORIES,
+      match: [/^[a-z0-9]+(-[a-z0-9]+)*$/, "Invalid category"],
       required: [true, "Category is required"],
     },
     description: {

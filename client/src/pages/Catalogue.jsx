@@ -29,9 +29,9 @@ import api, { apiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import Recommendations from "../components/Recommendations";
+import { useCategories } from "../utils/categories";
 import ProductImage from "../components/ProductImage";
 import {
-  CATEGORIES,
   categoryIcon,
   categoryLabel,
   formatMoney,
@@ -89,7 +89,7 @@ export default function Catalogue() {
   // products made the other chips vanish as soon as one category was
   // picked, so the filter looked broken and switching category meant
   // going back through All first.
-  const availableCategories = CATEGORIES;
+  const availableCategories = useCategories();
 
   function cartQty(productId) {
     const line = items.find((l) => l.product._id === productId);
