@@ -60,6 +60,7 @@ export default function ProductsAdmin() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [edits, setEdits] = useState({});
   const [busyId, setBusyId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
 
   const loadProducts = useCallback(() => {
     setLoading(true);
@@ -88,23 +89,53 @@ export default function ProductsAdmin() {
     loadProducts();
   }, [loadProducts]);
 
+  function startEdit(product) {
+    setEditingId(product._id);
+    setForm({
+      name: product.name,
+      category: product.category,
+      description: product.description || "",
+      imageUrl: product.imageUrl || "",
+      packSize: product.packSize,
+      pricePerPack: product.pricePerPack,
+      stock: product.stock,
+      moq: product.moq,
+    });
+    setError("");
+    setNotice(`Editing ${product.name} — change anything below and save.`);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setNotice("");
+  }
+
   async function handleAdd(event) {
     event.preventDefault();
     setError("");
     setNotice("");
+    const payload = {
+      ...form,
+      packSize: Number(form.packSize),
+      pricePerPack: Number(form.pricePerPack),
+      stock: Number(form.stock),
+      moq: Number(form.moq),
+    };
     try {
-      const res = await api.post("/products", {
-        ...form,
-        packSize: Number(form.packSize),
-        pricePerPack: Number(form.pricePerPack),
-        stock: Number(form.stock),
-        moq: Number(form.moq),
-      });
-      setNotice(`${res.data.name} has been added to the catalogue.`);
+      if (editingId) {
+        const res = await api.put(`/products/${editingId}`, payload);
+        setNotice(`${res.data.name} has been updated.`);
+        setEditingId(null);
+      } else {
+        const res = await api.post("/products", payload);
+        setNotice(`${res.data.name} has been added to the catalogue.`);
+      }
       setForm(EMPTY_FORM);
       loadProducts();
     } catch (err) {
-      setError(apiErrorMessage(err, "Could not add this product"));
+      setError(apiErrorMessage(err, "Could not save this product"));
     }
   }
 
@@ -263,6 +294,13 @@ export default function ProductsAdmin() {
                   <button
                     className="button button-link"
                     type="button"
+                    onClick={() => startEdit(product)}
+                  >
+                    Edit
+                  </button>{" "}
+                  <button
+                    className="button button-link"
+                    type="button"
                     onClick={() => handleHide(product)}
                   >
                     Hide
@@ -292,7 +330,7 @@ export default function ProductsAdmin() {
         </button>
       </form>
 
-      <h2>Add a new product</h2>
+      <h2>{editingId ? "Edit product" : "Add a new product"}</h2>
       <form className="form-page" onSubmit={handleAdd}>
         <label>
           Name <span className="req-star" aria-hidden="true">*</span>
@@ -394,8 +432,13 @@ export default function ProductsAdmin() {
           <Lightbulb size={15} /> Example: price {formatMoney(100)} / pack, stock 50, MOQ 5.
         </p>
         <button className="button" type="submit">
-          Add product
+          {editingId ? "Save changes" : "Add product"}
         </button>
+        {editingId && (
+          <button className="button button-link" type="button" onClick={cancelEdit}>
+            Cancel edit
+          </button>
+        )}
       </form>
     </div>
   );
