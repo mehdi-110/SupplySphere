@@ -80,8 +80,43 @@ class ErrorBoundary extends Component {
     return { hasError: true, error };
   }
 
+  componentDidMount() {
+    // A clean mount for 10s means the bundle is healthy, so a future
+    // stale-bundle crash may auto-reload again.
+    this.healthyTimer = setTimeout(() => {
+      try {
+        sessionStorage.removeItem("ss-auto-reloaded");
+      } catch {
+        // Ignore storage errors.
+      }
+    }, 10000);
+  }
+
   componentDidCatch(error, info) {
     console.error("SupplySphere failed to render:", error, info);
+    // Self-heal stale-bundle / DOM-mutation crashes: after a deploy,
+    // a browser holding the old JS bundle (or an extension mutating
+    // the DOM, e.g. translators) can throw errors like "Cannot read
+    // properties of null (reading 'classList')" that a fresh load
+    // never hits. Reload once automatically instead of showing the
+    // error screen; sessionStorage stops a reload loop if the error
+    // is real and persists on the fresh bundle too.
+    try {
+      const msg = error && error.message ? error.message : "";
+      const stale =
+        msg.includes("classList") ||
+        msg.includes("ChunkLoadError") ||
+        msg.includes("Loading chunk") ||
+        msg.includes("removeChild") ||
+        msg.includes("insertBefore");
+      if (stale && !sessionStorage.getItem("ss-auto-reloaded")) {
+        sessionStorage.setItem("ss-auto-reloaded", "1");
+        window.location.reload();
+        return;
+      }
+    } catch {
+      // Never let self-healing throw.
+    }
     try {
       window.__ssLastError = {
         message: error && error.message ? error.message : String(error),
@@ -101,6 +136,11 @@ class ErrorBoundary extends Component {
         // later, unrelated transient throw earns its own silent retry.
         this.healthyTimer = setTimeout(() => {
           if (!this.state.hasError) this.setState({ retried: false });
+          try {
+            sessionStorage.removeItem("ss-auto-reloaded");
+          } catch {
+            // Ignore storage errors.
+          }
         }, 10000);
       }, 400);
       // Safety net: if the error is somehow still up after 2s (retry
