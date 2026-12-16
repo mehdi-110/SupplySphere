@@ -5,7 +5,7 @@
 // recommendations it cannot show. Prices are shown only when the API
 // includes them, same as the catalogue.
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
   BadgePercent,
@@ -25,6 +25,7 @@ import { categoryIcon, categoryLabel, formatMoney } from "../utils/money";
 
 export default function Recommendations() {
   const { isApprovedBuyer } = useAuth();
+  const location = useLocation();
   const { addToCart } = useCart();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -64,6 +65,14 @@ export default function Recommendations() {
     <section className="recommendations">
       <h2 className="section-title">
         <Sparkles size={24} /> Picked for you
+        {/* One "See all" for the whole section, and only off the
+            catalogue page: on /catalogue it linked to the page the
+            user was already on, under every card. */}
+        {location.pathname !== "/catalogue" && (
+          <Link to="/catalogue" style={{ marginLeft: "auto", fontSize: "0.95rem" }}>
+            See all <ArrowRight size={15} />
+          </Link>
+        )}
       </h2>
       {loading && (
         <p className="loading-line">
@@ -115,11 +124,6 @@ export default function Recommendations() {
                 >
                   <ShoppingCart size={18} /> Add {product.moq} packs
                 </button>
-                <p>
-                  <Link to="/catalogue">
-                    See all <ArrowRight size={15} />
-                  </Link>
-                </p>
               </div>
             </article>
           );
