@@ -149,7 +149,15 @@ export function AuthProvider({ children }) {
       const res = await api.post("/auth/send-otp", { email, purpose });
       return { ok: true, message: res.data.message };
     } catch (err) {
-      return { ok: false, error: apiErrorMessage(err, "Failed to send code") };
+      return {
+        ok: false,
+        error: apiErrorMessage(err, "Failed to send code"),
+        status: err && err.response ? err.response.status : undefined,
+        retryAfterSeconds:
+          err && err.response && err.response.data
+            ? err.response.data.retryAfterSeconds
+            : undefined,
+      };
     }
   }
 

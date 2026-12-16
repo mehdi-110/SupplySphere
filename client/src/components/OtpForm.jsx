@@ -18,16 +18,22 @@ import { useAuth } from "../context/AuthContext";
 
 const RESEND_SECONDS = 60;
 
-export default function OtpForm({ email, purpose, onVerified, onBack }) {
+export default function OtpForm({ email, purpose, onVerified, onBack, alreadySent }) {
   const { sendOtp, verifyOtp } = useAuth();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  const sentOnce = useRef(false);
+  // Register already sent the code on step 1 (alreadySent): show the
+  // input immediately and do NOT send again. Sending again hits the
+  // server's 60s resend limit (429), which used to hide the input
+  // entirely and leave the user with nowhere to type the code.
+  const [sent, setSent] = useState(Boolean(alreadySent));
+  const [secondsLeft, setSecondsLeft] = useState(
+    alreadySent ? RESEND_SECONDS : 0
+  );
+  const sentOnce = useRef(Boolean(alreadySent));
 
   const sendCode = useCallback(async () => {
     setError("");
@@ -39,12 +45,19 @@ export default function OtpForm({ email, purpose, onVerified, onBack }) {
       setSent(true);
       setNotice(result.message || "Verification code sent. It expires in 10 minutes.");
       setSecondsLeft(RESEND_SECONDS);
+    } else if (result.status === 429) {
+      // A code was already sent moments ago: it is still valid, so
+      // show the input and run the countdown instead of an error.
+      setSent(true);
+      setNotice("Verification code sent. It expires in 10 minutes.");
+      setSecondsLeft(result.retryAfterSeconds || RESEND_SECONDS);
     } else {
       setError(result.error);
     }
   }, [email, purpose, sendOtp]);
 
-  // Send the first code automatically when the step appears.
+  // Send the first code automatically when the step appears,
+  // unless the parent already sent it.
   useEffect(() => {
     if (!sentOnce.current) {
       sentOnce.current = true;

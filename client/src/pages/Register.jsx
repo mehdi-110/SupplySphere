@@ -155,6 +155,7 @@ export default function Register() {
             <OtpForm
               email={emailNormalized()}
               purpose="signup"
+              alreadySent
               onVerified={handleOtpVerified}
               onBack={() => setStep("details")}
             />

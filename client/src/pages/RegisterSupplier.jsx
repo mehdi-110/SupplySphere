@@ -120,6 +120,7 @@ export default function RegisterSupplier() {
             <OtpForm
               email={emailNormalized()}
               purpose="signup"
+              alreadySent
               onVerified={handleOtpVerified}
               onBack={() => setStep("details")}
             />
