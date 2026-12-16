@@ -67,6 +67,22 @@ async function init() {
     // not installed (feature off by default).
     const { Client, LocalAuth } = require("whatsapp-web.js");
     const qrcode = require("qrcode-terminal");
+    // Clear stale Chromium singleton locks left in the session volume
+    // by a previous container (hostname changes on recreate, and
+    // Chromium then refuses to start: "profile appears to be in use").
+    try {
+      const fs = require("fs");
+      const path = require("path");
+      const sessionDir = path.join(
+        process.env.WHATSAPP_SESSION_PATH || "./.wwebjs_auth",
+        "session"
+      );
+      for (const name of ["SingletonLock", "SingletonCookie", "SingletonSocket"]) {
+        fs.rmSync(path.join(sessionDir, name), { force: true });
+      }
+    } catch (err) {
+      // Best effort only; initialize() below reports real failures.
+    }
     client = new Client({
       authStrategy: new LocalAuth({
         dataPath: process.env.WHATSAPP_SESSION_PATH || "./.wwebjs_auth",

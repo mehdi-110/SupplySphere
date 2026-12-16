@@ -64,7 +64,7 @@ export default function ChatWidget() {
     setMessages((prev) => [...prev, { from: "user", text }]);
     setBusy(true);
     try {
-      const res = await api.post("/ai/chat", { message: text });
+      const res = await api.post("/ai/chat", { message: text }, { timeout: 60000 });
       setMessages((prev) => [...prev, { from: "bot", text: res.data.reply }]);
       if (res.data.handover) setHandover(true);
     } catch (err) {

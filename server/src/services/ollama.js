@@ -69,6 +69,8 @@ async function generate(system, prompt) {
       body: JSON.stringify({
         model: OLLAMA_MODEL,
         stream: false,
+        keep_alive: -1,
+        options: { num_predict: 120 },
         messages: [
           { role: "system", content: system },
           { role: "user", content: prompt },
