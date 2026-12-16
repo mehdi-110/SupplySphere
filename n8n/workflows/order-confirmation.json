@@ -50,7 +50,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "{\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.body.buyerEmail }}\" }],\n  \"subject\": \"Your SupplySphere order is placed\",\n  \"htmlContent\": \"<p>Hi {{ $json.body.buyerName }},</p><p>Your SupplySphere order {{ $json.body.orderId }} is placed. Total: {{ $json.body.total }}.</p><p>Track it here: https://ss.labthrust.com/orders/{{ $json.body.orderId }}</p><p>SupplySphere</p>\"\n}"
+        "jsonBody": "={\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.body.buyerEmail }}\" }],\n  \"subject\": \"Your SupplySphere order is placed\",\n  \"htmlContent\": \"<p>Hi {{ $json.body.buyerName }},</p><p>Your SupplySphere order {{ $json.body.orderId }} is placed. Total: {{ $json.body.total }}.</p><p>Track it here: https://ss.labthrust.com/orders/{{ $json.body.orderId }}</p><p>SupplySphere</p>\"\n}"
       },
       "onError": "continueRegularOutput"
     },
@@ -82,7 +82,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "{ \"phone\": \"{{ $('New Order Webhook').first().json.body.buyerPhone }}\", \"message\": \"🛒 *SupplySphere*\\n_Wholesale Stationery, Delivered_\\n━━━━━━━━━━━━━━━\\n🧾 *Order Placed*\\n\\nAssalam-o-Alaikum {{ $('New Order Webhook').first().json.body.buyerName }},\\nWe have received your order. Our team will confirm it shortly.\\n\\n🧾 *Order ID:* {{ $('New Order Webhook').first().json.body.orderId }}\\n💰 *Total:* Rs {{ $('New Order Webhook').first().json.body.total }}\\n\\n🔗 *Track your order:*\\nhttps://ss.labthrust.com/orders/{{ $('New Order Webhook').first().json.body.orderId }}\\n━━━━━━━━━━━━━━━\\nNeed help? Reply here or email support@supplysphere.com\\n_Mon–Sat, 9 AM – 6 PM • Lahore_\\n— *Team SupplySphere*\" }"
+        "jsonBody": "{ \"phone\": \"{{ $('New Order Webhook').first().json.body.buyerPhone }}\", \"message\": \"\ud83d\uded2 *SupplySphere*\\n_Wholesale Stationery, Delivered_\\n\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\\n\ud83e\uddfe *Order Placed*\\n\\nAssalam-o-Alaikum {{ $('New Order Webhook').first().json.body.buyerName }},\\nWe have received your order. Our team will confirm it shortly.\\n\\n\ud83e\uddfe *Order ID:* {{ $('New Order Webhook').first().json.body.orderId }}\\n\ud83d\udcb0 *Total:* Rs {{ $('New Order Webhook').first().json.body.total }}\\n\\n\ud83d\udd17 *Track your order:*\\nhttps://ss.labthrust.com/orders/{{ $('New Order Webhook').first().json.body.orderId }}\\n\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\\nNeed help? Reply here or email support@supplysphere.com\\n_Mon\u2013Sat, 9 AM \u2013 6 PM \u2022 Lahore_\\n\u2014 *Team SupplySphere*\" }"
       },
       "onError": "continueRegularOutput"
     }
