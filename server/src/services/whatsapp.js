@@ -40,17 +40,44 @@ function getStatus() {
 }
 
 function orderMessage(order, event) {
-  const verbs = {
-    confirmed: "is confirmed",
-    shipped: "has been shipped",
-    delivered: "has been delivered",
+  const headings = {
+    confirmed: "✅ *Order Confirmed*",
+    packed: "📦 *Order Packed*",
+    shipped: "🚚 *Order Shipped*",
+    delivered: "🎉 *Order Delivered*",
+    cancelled: "❌ *Order Cancelled*",
   };
-  const verb = verbs[event] || `is now ${event}`;
-  return (
-    `SupplySphere: your order ${order._id} ${verb}. ` +
-    `Total: ${order.total}. ` +
-    `Track it here: https://ss.labthrust.com/orders/${order._id}`
-  );
+  const lines = {
+    confirmed: "Great news! Your order has been confirmed and is being prepared.",
+    packed: "Your order has been packed and is ready for dispatch.",
+    shipped: "Your order is on its way to you.",
+    delivered: "Your order has been delivered. Thank you for shopping with us!",
+    cancelled: "Your order has been cancelled. Contact us if this was not expected.",
+  };
+  const heading = headings[event] || `📋 *Order Update: ${event}*`;
+  const line = lines[event] || `Your order status is now ${event}.`;
+  const buyer = order.buyer || {};
+  const name = buyer.businessName || buyer.name;
+  const total = Number(order.total || 0).toLocaleString("en-PK");
+  return [
+    "🛒 *SupplySphere*",
+    "_Wholesale Stationery, Delivered_",
+    "━━━━━━━━━━━━━━━",
+    heading,
+    "",
+    name ? `Assalam-o-Alaikum ${name},` : "Assalam-o-Alaikum,",
+    line,
+    "",
+    `🧾 *Order ID:* ${order._id}`,
+    `💰 *Total:* Rs ${total}`,
+    "",
+    "🔗 *Track your order:*",
+    `https://ss.labthrust.com/orders/${order._id}`,
+    "━━━━━━━━━━━━━━━",
+    "Need help? Reply here or email support@supplysphere.com",
+    "_Mon–Sat, 9 AM – 6 PM • Lahore_",
+    "— *Team SupplySphere*",
+  ].join("\n");
 }
 
 // Start the WhatsApp client. Prints the QR code to the terminal on

@@ -82,7 +82,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "{ \"phone\": \"{{ $('New Order Webhook').first().json.body.buyerPhone }}\", \"message\": \"SupplySphere: your order {{ $('New Order Webhook').first().json.body.orderId }} is placed. Total: {{ $('New Order Webhook').first().json.body.total }}. Track it here: https://ss.labthrust.com/orders/{{ $('New Order Webhook').first().json.body.orderId }}\" }"
+        "jsonBody": "{ \"phone\": \"{{ $('New Order Webhook').first().json.body.buyerPhone }}\", \"message\": \"🛒 *SupplySphere*\\n_Wholesale Stationery, Delivered_\\n━━━━━━━━━━━━━━━\\n🧾 *Order Placed*\\n\\nAssalam-o-Alaikum {{ $('New Order Webhook').first().json.body.buyerName }},\\nWe have received your order. Our team will confirm it shortly.\\n\\n🧾 *Order ID:* {{ $('New Order Webhook').first().json.body.orderId }}\\n💰 *Total:* Rs {{ $('New Order Webhook').first().json.body.total }}\\n\\n🔗 *Track your order:*\\nhttps://ss.labthrust.com/orders/{{ $('New Order Webhook').first().json.body.orderId }}\\n━━━━━━━━━━━━━━━\\nNeed help? Reply here or email support@supplysphere.com\\n_Mon–Sat, 9 AM – 6 PM • Lahore_\\n— *Team SupplySphere*\" }"
       },
       "onError": "continueRegularOutput"
     }

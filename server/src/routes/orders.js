@@ -305,7 +305,10 @@ router.patch(
         }
         if (["confirmed", "shipped", "delivered"].includes(status)) {
           const whatsapp = require("../services/whatsapp");
-          const populated = await Order.findById(order._id).populate("buyer", "phone");
+          const populated = await Order.findById(order._id).populate(
+            "buyer",
+            "phone name businessName"
+          );
           await whatsapp.sendOrderNotification(populated, status);
         }
       } catch (err) {
