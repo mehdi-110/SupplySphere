@@ -70,7 +70,7 @@ async function generate(system, prompt) {
         model: OLLAMA_MODEL,
         stream: false,
         keep_alive: -1,
-        options: { num_predict: 120 },
+        options: { num_predict: 160, temperature: 0.2 },
         messages: [
           { role: "system", content: system },
           { role: "user", content: prompt },

@@ -23,6 +23,7 @@
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const Invoice = require("../models/Invoice");
+const Payment = require("../models/Payment");
 const ollama = require("./ollama");
 
 // Pure intent matcher — exported for testing without a database.
@@ -75,12 +76,55 @@ function matchIntent(message) {
     return "delivery";
   }
   if (
+    text.includes("payment method") ||
+    text.includes("bulk discount") ||
+    text.includes("discount") ||
+    text.includes("how do i pay") ||
+    text.includes("how to pay") ||
+    text.includes("payment option") ||
+    text.includes("cash on delivery") ||
+    text.includes("jazzcash") ||
+    text.includes("easypaisa") ||
+    text.includes("payfast")
+  ) {
+    return "payment-info";
+  }
+  if (
     text.includes("invoice") ||
     text.includes("payment") ||
     text.includes("pay") ||
     text.includes("due")
   ) {
     return "payment";
+  }
+  if (
+    text.includes("catalogue") ||
+    text.includes("catalog") ||
+    text.includes("inventory") ||
+    text.includes("inevntory") ||
+    text.includes("inventry") ||
+    text.includes("what items") ||
+    text.includes("which items") ||
+    text.includes("what products") ||
+    text.includes("which products") ||
+    text.includes("items do you") ||
+    text.includes("products do you") ||
+    text.includes("what do you sell") ||
+    text.includes("what do you have")
+  ) {
+    return "catalogue";
+  }
+  if (
+    text.includes("what is supplysphere") ||
+    text.includes("about supplysphere") ||
+    text.includes("who are you") ||
+    text.includes("are you ai") ||
+    text.includes("is there an ai") ||
+    text.includes("is there any ai") ||
+    text.includes("are you a bot") ||
+    text.includes("are you human")
+  ) {
+    return "about";
   }
   if (
     text === "hi" ||
@@ -113,6 +157,36 @@ async function ruleAnswer(intent, message, user) {
     return {
       reply:
         "Hello! I am the SupplySphere support assistant. Ask me about an order status, a product price, stock, minimum order quantity, delivery or payment.",
+      handover: false,
+    };
+  }
+  if (intent === "payment-info") {
+    return {
+      reply:
+        "Payment methods: PayFast online (debit/credit card, JazzCash wallet, Easypaisa wallet or bank account), manual JazzCash / Easypaisa / bank transfer (submit your transaction ID and the supplier verifies it), or Cash on Delivery. Bulk discount is automatic at checkout: 50+ total packs = 5% off, 100+ total packs = 10% off.",
+      handover: false,
+    };
+  }
+  if (intent === "about") {
+    return {
+      reply:
+        "Yes — I am the SupplySphere AI support assistant. SupplySphere is a wholesale stationery ordering portal where approved business buyers order stationery in bulk packs. Ask me about our catalogue, stock, minimum order quantities, delivery or your orders.",
+      handover: false,
+    };
+  }
+  if (intent === "catalogue") {
+    const products = await Product.find({ isActive: true })
+      .select("name category packSize stock moq")
+      .limit(30);
+    if (products.length === 0) {
+      return { reply: "Our catalogue is empty right now.", handover: false };
+    }
+    const lines = products.map(
+      (p) =>
+        `- ${p.name} (${p.category}): pack of ${p.packSize}, ${p.stock} packs in stock, minimum order ${p.moq} packs`
+    );
+    return {
+      reply: `Here is what we currently have in our catalogue:\n${lines.join("\n")}`,
       handover: false,
     };
   }
@@ -232,34 +306,148 @@ async function ruleAnswer(intent, message, user) {
 
 // Free-text answer from Ollama, grounded in live facts. Returns the
 // reply text or null when Ollama cannot answer.
+//
+// REALTIME ACCESS: every chat message rebuilds this context fresh
+// from MongoDB — the full live catalogue (stock, MOQ, pack size,
+// description, and price for approved buyers), category counts, and
+// (when logged in) the buyer's own orders with items, invoices and
+// payments. Plus the site's fixed rules (approval, bulk discount,
+// payment methods, delivery flow) so the AI can explain the whole
+// site, not just products. Prices stay hidden until approval, same
+// rule as routes/products.js.
 async function ollamaAnswer(message, user) {
+  const approved = Boolean(user && user.status === "approved");
   const products = await Product.find({ isActive: true })
-    .select("name category packSize stock moq")
-    .limit(30);
+    .select("name category description packSize pricePerPack stock moq")
+    .limit(50);
   const catalogue = products
-    .map((p) => `- ${p.name} (${p.category}): pack of ${p.packSize}, stock ${p.stock} packs, MOQ ${p.moq}`)
+    .map((p) => {
+      const price = approved
+        ? `price PKR ${p.pricePerPack} per pack`
+        : "price hidden until account approval";
+      const stockNote =
+        p.stock <= 0 ? "OUT OF STOCK" : `stock ${p.stock} packs`;
+      const desc = p.description ? ` — ${p.description}` : "";
+      return `- ${p.name} (${p.category}): pack of ${p.packSize}, ${stockNote}, MOQ ${p.moq} packs, ${price}${desc}`;
+    })
     .join("\n");
-  let orderFacts = "The buyer has no orders yet.";
-  if (user) {
-    const orders = await Order.find({ buyer: user._id })
-      .sort({ createdAt: -1 })
-      .limit(3)
-      .select("_id status paymentStatus total");
-    if (orders.length > 0) {
-      orderFacts = orders
-        .map((o) => `- Order ${o._id}: ${o.status}, payment ${o.paymentStatus}, total ${o.total}`)
-        .join("\n");
-    }
+  const categoryCounts = {};
+  for (const p of products) {
+    categoryCounts[p.category] = (categoryCounts[p.category] || 0) + 1;
   }
+  const categories = Object.entries(categoryCounts)
+    .map(([name, count]) => `${name}: ${count} products`)
+    .join(", ");
+
+  let buyerFacts =
+    "The visitor is NOT logged in. They can browse the catalogue, but " +
+    "wholesale prices, ordering, order tracking and invoices need a " +
+    "registered business account that a supplier approves. Guide them " +
+    "to /register, then /login.";
+  if (user) {
+    const [orders, invoices, payments] = await Promise.all([
+      Order.find({ buyer: user._id })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .populate("items.product", "name"),
+      Invoice.find({ buyer: user._id })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .select("invoiceNumber amount status dueAt"),
+      Payment.find({ buyer: user._id })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .select("amount method status createdAt"),
+    ]);
+    const orderLines = orders.length
+      ? orders
+          .map((o) => {
+            const items = (o.items || [])
+              .map(
+                (i) =>
+                  `${i.product && i.product.name ? i.product.name : "item"} x${i.qtyPacks} packs`
+              )
+              .join(", ");
+            return `- Order ${o._id} (${o.createdAt ? o.createdAt.toDateString() : ""}): ${o.status}, payment ${o.paymentStatus} via ${o.paymentMethod || "not chosen"}, total PKR ${o.total}, items: ${items}`;
+          })
+          .join("\n")
+      : "No orders yet.";
+    const invoiceLines = invoices.length
+      ? invoices
+          .map(
+            (inv) =>
+              `- Invoice ${inv.invoiceNumber}: PKR ${inv.amount}, ${inv.status}, due ${inv.dueAt ? inv.dueAt.toDateString() : "—"}`
+          )
+          .join("\n")
+      : "No invoices yet.";
+    const paymentLines = payments.length
+      ? payments
+          .map(
+            (pay) =>
+              `- PKR ${pay.amount} via ${pay.method}, ${pay.status}`
+          )
+          .join("\n")
+      : "No payments yet.";
+    buyerFacts =
+      `Logged in as ${user.name || "buyer"}` +
+      `${user.businessName ? ` (${user.businessName})` : ""}, ` +
+      `role ${user.role}, account status ${user.status}` +
+      `${approved ? " — wholesale prices ARE visible to them" : " — wholesale prices are NOT visible until a supplier approves the account"}.\n` +
+      `Their recent orders (their purchases, not inventory):\n${orderLines}\n` +
+      `Their invoices:\n${invoiceLines}\n` +
+      `Their payments:\n${paymentLines}`;
+  }
+
+  const now = new Date().toLocaleString("en-GB", {
+    timeZone: "Asia/Karachi",
+  });
   const system =
-    "You are the SupplySphere customer support assistant for a wholesale " +
-    "stationery ordering portal. Answer briefly and helpfully in English. " +
-    "Use ONLY the facts below. Never invent a price, stock level, order " +
-    "status or delivery date. If the facts do not contain the answer, say " +
-    "you do not know and that a supplier will follow up.\n\nCatalogue:\n" +
+    "You are the SupplySphere AI customer support assistant. You ARE " +
+    "an AI assistant; if asked, say so proudly. Answer briefly, " +
+    "helpfully and in English. Current date/time in Pakistan: " +
+    now +
+    ".\n\n" +
+    "ABOUT SUPPLYSPHERE (https://ss.labthrust.com): a wholesale " +
+    "stationery ordering portal based in Lahore, Pakistan, for " +
+    "businesses, schools and offices buying stationery in bulk packs. " +
+    "Support: support@supplysphere.com, Mon-Sat 9 AM - 6 PM.\n" +
+    "HOW IT WORKS: 1) Register a business account at /register (or " +
+    "Continue with Google). 2) A supplier approves the account; only " +
+    "then wholesale prices are visible and ordering is allowed. " +
+    "3) Browse/search the catalogue at /catalogue, choose packs " +
+    "(quantity picker respects MOQ and stock), checkout at /checkout. " +
+    "4) Order flow: pending -> confirmed -> packed -> shipped -> " +
+    "delivered (or cancelled). Track on /orders. WhatsApp messages " +
+    "are sent when an order is confirmed, shipped and delivered. " +
+    "5) An invoice is created automatically when an order is " +
+    "confirmed; see /invoices.\n" +
+    "BULK DISCOUNT (automatic at checkout, on total packs in the " +
+    "order): 50+ packs = 5% off subtotal, 100+ packs = 10% off. " +
+    "Under 50 packs: no discount.\n" +
+    "PAYMENT METHODS: PayFast online (debit/credit card, JazzCash " +
+    "wallet, Easypaisa wallet, bank account), manual JazzCash / " +
+    "Easypaisa / bank transfer (buyer submits transaction ID, " +
+    "supplier verifies), or Cash on Delivery. Stripe/PayPal are not " +
+    "offered in Pakistan.\n" +
+    "CATEGORIES: schoolbooks, exercise-books (copies), notebooks, " +
+    "writing-materials, paper, filing, art-materials.\n\n" +
+    "LIVE CATALOGUE (our inventory, checked just now; " +
+    products.length +
+    " products — " +
+    categories +
+    "):\n" +
     catalogue +
-    "\n\nBuyer's recent orders:\n" +
-    orderFacts;
+    "\n\n" +
+    "The catalogue above is our inventory: items we sell. The buyer " +
+    "section below is only this visitor's own account/purchases. " +
+    "Never say we have no items because the buyer has no orders. " +
+    "When asked what items/products we have, list from the catalogue. " +
+    "When asked about stock/price/MOQ of an item, answer from the " +
+    "catalogue line for that item. Use ONLY the facts here; never " +
+    "invent a price, stock level, order status or delivery date. " +
+    "If the answer is not in these facts, say you do not know and a " +
+    "supplier will follow up.\n\nVISITOR/BUYER:\n" +
+    buyerFacts;
   return ollama.generate(system, message);
 }
 

@@ -15,7 +15,8 @@
         "path": "supplysphere-reminders",
         "responseMode": "onReceived",
         "options": {}
-      }
+      },
+      "webhookId": "e553d275-86d8-4f05-a980-dd725a64bb0d"
     },
     {
       "id": "code-1",
@@ -77,7 +78,8 @@
         "contentType": "json",
         "specifyBody": "json",
         "jsonBody": "{\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.email }}\" }],\n  \"subject\": \"Payment reminder: invoice {{ $json.invoiceNumber }}\",\n  \"htmlContent\": \"<p>Hi {{ $json.name }},</p><p>This is a reminder that invoice {{ $json.invoiceNumber }} for {{ $json.amount }} is {{ $json.kind }}.</p><p>Please pay it on https://ss.labthrust.com</p><p>SupplySphere</p>\"\n}"
-      }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {

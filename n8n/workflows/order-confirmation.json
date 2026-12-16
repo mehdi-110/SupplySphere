@@ -15,7 +15,8 @@
         "path": "supplysphere-order",
         "responseMode": "onReceived",
         "options": {}
-      }
+      },
+      "webhookId": "d054ac7c-1fef-4846-806e-95af12ddb822"
     },
     {
       "id": "br-send-order-email",
@@ -50,7 +51,8 @@
         "contentType": "json",
         "specifyBody": "json",
         "jsonBody": "{\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.body.buyerEmail }}\" }],\n  \"subject\": \"Your SupplySphere order is placed\",\n  \"htmlContent\": \"<p>Hi {{ $json.body.buyerName }},</p><p>Your SupplySphere order {{ $json.body.orderId }} is placed. Total: {{ $json.body.total }}.</p><p>Track it here: https://ss.labthrust.com/orders/{{ $json.body.orderId }}</p><p>SupplySphere</p>\"\n}"
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "id": "wa-1",
@@ -81,7 +83,8 @@
         "contentType": "json",
         "specifyBody": "json",
         "jsonBody": "{ \"phone\": \"{{ $('New Order Webhook').first().json.body.buyerPhone }}\", \"message\": \"SupplySphere: your order {{ $('New Order Webhook').first().json.body.orderId }} is placed. Total: {{ $('New Order Webhook').first().json.body.total }}. Track it here: https://ss.labthrust.com/orders/{{ $('New Order Webhook').first().json.body.orderId }}\" }"
-      }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {

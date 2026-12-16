@@ -15,7 +15,8 @@
         "path": "supplysphere-stock",
         "responseMode": "onReceived",
         "options": {}
-      }
+      },
+      "webhookId": "1161c8c5-f2d1-4dde-ac52-50849de81b2e"
     },
     {
       "id": "code-2",
@@ -63,7 +64,8 @@
         "contentType": "json",
         "specifyBody": "json",
         "jsonBody": "{\n  \"sender\": { \"name\": \"SupplySphere\", \"email\": \"no-reply@ss.labthrust.com\" },\n  \"to\": [{ \"email\": \"{{ $json.supplierEmail }}\" }],\n  \"subject\": \"Low stock alert: {{ $json.count }} products need reorder\",\n  \"htmlContent\": \"{{ $json.htmlContent }}\"\n}"
-      }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
