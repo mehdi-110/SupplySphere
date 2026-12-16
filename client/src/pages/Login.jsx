@@ -222,7 +222,7 @@ export default function Login() {
               will be pending approval, like any registration.
             </p>
             <label>
-              Business name
+              Business name <span className="req-star" aria-hidden="true">*</span>
               <input
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
@@ -230,7 +230,7 @@ export default function Login() {
               />
             </label>
             <label>
-              Business type
+              Business type <span className="req-star" aria-hidden="true">*</span>
               <select
                 value={businessType}
                 onChange={(e) => setBusinessType(e.target.value)}
@@ -258,7 +258,7 @@ export default function Login() {
           <>
             <form onSubmit={handleSubmit}>
               <label>
-                Email
+                Email <span className="req-star" aria-hidden="true">*</span>
                 <input
                   type="email"
                   value={email}
@@ -268,7 +268,7 @@ export default function Login() {
                 />
               </label>
               <label>
-                Password
+                Password <span className="req-star" aria-hidden="true">*</span>
                 <input
                   type="password"
                   value={password}

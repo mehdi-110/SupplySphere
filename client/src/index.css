@@ -2871,3 +2871,7 @@ img {
     padding: 0.8rem;
   }
 }
+
+/* Required-field star and optional tag on form labels */
+.req-star { color: #d92d20; font-weight: 700; }
+.optional-tag { color: #667085; font-weight: 400; font-size: 0.85em; }

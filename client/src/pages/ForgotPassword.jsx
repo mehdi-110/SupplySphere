@@ -79,7 +79,7 @@ export default function ForgotPassword() {
         {step === "email" && (
           <form onSubmit={handleEmailSubmit}>
             <label>
-              Email
+              Email <span className="req-star" aria-hidden="true">*</span>
               <input
                 type="email"
                 value={email}
@@ -111,7 +111,7 @@ export default function ForgotPassword() {
               Choose a new password.
             </p>
             <label>
-              New password (8+ characters)
+              New password (8+ characters) <span className="req-star" aria-hidden="true">*</span>
               <input
                 type="password"
                 value={newPassword}
@@ -122,7 +122,7 @@ export default function ForgotPassword() {
               />
             </label>
             <label>
-              Confirm new password
+              Confirm new password <span className="req-star" aria-hidden="true">*</span>
               <input
                 type="password"
                 value={confirmPassword}

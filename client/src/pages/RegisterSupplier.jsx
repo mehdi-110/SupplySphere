@@ -134,11 +134,11 @@ export default function RegisterSupplier() {
         ) : (
           <form onSubmit={handleDetailsSubmit}>
             <label>
-              Your name
+              Your name <span className="req-star" aria-hidden="true">*</span>
               <input value={form.name} onChange={update("name")} required />
             </label>
             <label>
-              Business name
+              Business name <span className="req-star" aria-hidden="true">*</span>
               <input
                 value={form.businessName}
                 onChange={update("businessName")}
@@ -146,7 +146,7 @@ export default function RegisterSupplier() {
               />
             </label>
             <label>
-              Email
+              Email <span className="req-star" aria-hidden="true">*</span>
               <input
                 type="email"
                 value={form.email}
@@ -156,7 +156,7 @@ export default function RegisterSupplier() {
               />
             </label>
             <label>
-              Password (8+ characters)
+              Password (8+ characters) <span className="req-star" aria-hidden="true">*</span>
               <input
                 type="password"
                 value={form.password}
@@ -167,11 +167,11 @@ export default function RegisterSupplier() {
               />
             </label>
             <label>
-              Phone
+              Phone <span className="optional-tag">(optional)</span>
               <input value={form.phone} onChange={update("phone")} />
             </label>
             <label>
-              Address
+              Address <span className="optional-tag">(optional)</span>
               <input value={form.address} onChange={update("address")} />
             </label>
             <button className="button" type="submit" disabled={busy}>

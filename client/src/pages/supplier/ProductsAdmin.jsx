@@ -262,7 +262,7 @@ export default function ProductsAdmin() {
       <h2>Add a new product</h2>
       <form className="form-page" onSubmit={handleAdd}>
         <label>
-          Name
+          Name <span className="req-star" aria-hidden="true">*</span>
           <input
             required
             value={form.name}
@@ -270,7 +270,7 @@ export default function ProductsAdmin() {
           />
         </label>
         <label>
-          Category
+          Category <span className="req-star" aria-hidden="true">*</span>
           <select
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -283,7 +283,7 @@ export default function ProductsAdmin() {
           </select>
         </label>
         <label>
-          Description
+          Description <span className="optional-tag">(optional)</span>
           <input
             value={form.description}
             onChange={(e) =>
@@ -293,7 +293,7 @@ export default function ProductsAdmin() {
         </label>
         <label>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-            <ImageIcon size={16} /> Image URL
+            <ImageIcon size={16} /> Image URL <span className="optional-tag">(optional)</span>
           </span>
           <input
             type="url"
@@ -315,7 +315,7 @@ export default function ProductsAdmin() {
           </p>
         )}
         <label>
-          Pack size (units per pack)
+          Pack size (units per pack) <span className="req-star" aria-hidden="true">*</span>
           <input
             type="number"
             min="1"
@@ -325,7 +325,7 @@ export default function ProductsAdmin() {
           />
         </label>
         <label>
-          Price per pack
+          Price per pack <span className="req-star" aria-hidden="true">*</span>
           <input
             type="number"
             min="0"
@@ -338,7 +338,7 @@ export default function ProductsAdmin() {
           />
         </label>
         <label>
-          Stock (packs)
+          Stock (packs) <span className="req-star" aria-hidden="true">*</span>
           <input
             type="number"
             min="0"
@@ -348,7 +348,7 @@ export default function ProductsAdmin() {
           />
         </label>
         <label>
-          Minimum order quantity (packs)
+          Minimum order quantity (packs) <span className="req-star" aria-hidden="true">*</span>
           <input
             type="number"
             min="1"

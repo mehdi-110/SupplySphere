@@ -67,7 +67,7 @@ export default function Checkout() {
       <Cart showCheckoutLink={false} />
       <form onSubmit={handleSubmit} className="checkout-form">
         <label>
-          Shipping address
+          Shipping address <span className="req-star" aria-hidden="true">*</span>
           <textarea
             value={shippingAddress}
             onChange={(e) => setShippingAddress(e.target.value)}

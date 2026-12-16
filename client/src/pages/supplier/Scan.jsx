@@ -196,7 +196,7 @@ export default function Scan() {
         }}
       >
         <label>
-          Product ID or name
+          Product ID or name <span className="req-star" aria-hidden="true">*</span>
           <input
             value={code}
             placeholder="Paste a product ID or type a product name"
@@ -252,7 +252,7 @@ export default function Scan() {
         <form className="form-page" onSubmit={handleSave}>
           <h2>Update stock: {product.name}</h2>
           <label>
-            Stock (packs)
+            Stock (packs) <span className="req-star" aria-hidden="true">*</span>
             <input
               type="number"
               min="0"

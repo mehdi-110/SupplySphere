@@ -105,7 +105,7 @@ export default function InvoicesAdmin() {
       ) : (
         <form className="form-page" onSubmit={handleIssueInvoice}>
           <label>
-            Order
+            Order <span className="req-star" aria-hidden="true">*</span>
             <select
               required
               value={orderId}
@@ -169,7 +169,7 @@ export default function InvoicesAdmin() {
       <h2>Record a payment</h2>
       <form className="form-page" onSubmit={handleRecordPayment}>
         <label>
-          Order
+          Order <span className="req-star" aria-hidden="true">*</span>
           <select
             required
             value={payment.orderId}
@@ -185,7 +185,7 @@ export default function InvoicesAdmin() {
           </select>
         </label>
         <label>
-          Amount
+          Amount <span className="req-star" aria-hidden="true">*</span>
           <input
             type="number"
             min="0.01"
@@ -196,7 +196,7 @@ export default function InvoicesAdmin() {
           />
         </label>
         <label>
-          Method
+          Method <span className="req-star" aria-hidden="true">*</span>
           <select
             value={payment.method}
             onChange={(e) => setPayment({ ...payment, method: e.target.value })}
@@ -209,7 +209,7 @@ export default function InvoicesAdmin() {
           </select>
         </label>
         <label>
-          Reference (for example a bank transaction ID)
+          Reference (for example a bank transaction ID) <span className="optional-tag">(optional)</span>
           <input
             value={payment.reference}
             onChange={(e) =>

@@ -99,7 +99,7 @@ export default function OtpForm({ email, purpose, onVerified, onBack, alreadySen
       {sent && (
         <form onSubmit={handleVerify}>
           <label>
-            Verification code
+            Verification code <span className="req-star" aria-hidden="true">*</span>
             <input
               className="otp-input"
               value={code}

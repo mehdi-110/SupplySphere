@@ -217,7 +217,7 @@ export default function PayForOrder({ order, onPaid }) {
             <ManualIcon size={18} /> {manualTarget()}
           </p>
           <label>
-            Transaction ID / reference
+            Transaction ID / reference <span className="req-star" aria-hidden="true">*</span>
             <input
               type="text"
               value={reference}
