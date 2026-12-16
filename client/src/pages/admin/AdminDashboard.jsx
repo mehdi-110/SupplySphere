@@ -36,6 +36,7 @@ export default function AdminDashboard() {
   const [supplierStatus, setSupplierStatus] = useState("pending");
   const [suppliers, setSuppliers] = useState([]);
   const [buyers, setBuyers] = useState([]);
+  const [buyerStatus, setBuyerStatus] = useState("pending");
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +59,7 @@ export default function AdminDashboard() {
     Promise.all([
       api.get("/admin/stats").then((res) => setStats(res.data)),
       api
-        .get("/admin/buyers?status=pending")
+        .get(`/admin/buyers?status=${buyerStatus}`)
         .then((res) => setBuyers(Array.isArray(res.data) ? res.data : [])),
       api
         .get("/admin/orders")
@@ -71,7 +72,7 @@ export default function AdminDashboard() {
     ])
       .catch((err) => setError(apiErrorMessage(err, "Failed to load admin panel")))
       .finally(() => setLoading(false));
-  }, []);
+  }, [buyerStatus]);
 
   useEffect(() => {
     loadAll();
@@ -96,6 +97,24 @@ export default function AdminDashboard() {
       loadAll();
     } catch (err) {
       setError(apiErrorMessage(err, "Could not update this account"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(kind, account) {
+    const label = account.businessName || account.name;
+    if (!window.confirm(`Delete ${label} permanently? This cannot be undone.`)) return;
+    setError("");
+    setNotice("");
+    setBusyId(`${kind}-${account._id}`);
+    try {
+      await api.delete(`/admin/${kind}/${account._id}`);
+      setNotice(`${label} has been deleted.`);
+      if (kind === "suppliers") loadSuppliers();
+      loadAll();
+    } catch (err) {
+      setError(apiErrorMessage(err, "Could not delete this account"));
     } finally {
       setBusyId(null);
     }
@@ -255,7 +274,15 @@ export default function AdminDashboard() {
                     >
                       Reject
                     </button>
-                  )}
+                  )}{" "}
+                  <button
+                    className="button button-link"
+                    type="button"
+                    disabled={busyId === `suppliers-${supplier._id}`}
+                    onClick={() => handleDelete("suppliers", supplier)}
+                  >
+                    Delete
+                  </button>
                 </td>
               </tr>
             ))}
@@ -264,10 +291,22 @@ export default function AdminDashboard() {
       )}
 
       <h2 className="section-heading">
-        <Users size={22} /> Buyers waiting for approval
+        <Users size={22} /> Buyers
       </h2>
+      <div className="chip-row" role="group" aria-label="Filter buyers by status">
+        {STATUSES.map((value) => (
+          <button
+            key={value}
+            type="button"
+            className={`chip ${buyerStatus === value ? "chip-active" : ""}`}
+            onClick={() => setBuyerStatus(value)}
+          >
+            {value === "all" ? "All buyers" : value}
+          </button>
+        ))}
+      </div>
       {buyers.length === 0 ? (
-        <p>No buyers waiting for approval.</p>
+        <p>No buyers with this status.</p>
       ) : (
         <table className="table">
           <thead>
@@ -308,6 +347,14 @@ export default function AdminDashboard() {
                     onClick={() => handleDecision("buyers", buyer, "reject")}
                   >
                     Reject
+                  </button>{" "}
+                  <button
+                    className="button button-link"
+                    type="button"
+                    disabled={busyId === `buyers-${buyer._id}`}
+                    onClick={() => handleDelete("buyers", buyer)}
+                  >
+                    Delete
                   </button>
                 </td>
               </tr>

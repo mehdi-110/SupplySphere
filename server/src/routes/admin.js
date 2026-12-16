@@ -205,6 +205,38 @@ router.post("/suppliers/:id/reject", requireAdmin, (req, res) =>
   setAccountStatus(req, res, "supplier", "rejected")
 );
 
+// Admin only: permanently delete a buyer or supplier account.
+// A buyer with orders cannot be deleted (order history must stay
+// intact) — reject them instead. The last approved supplier also
+// cannot be deleted, or nobody could run the shop.
+async function deleteAccount(req, res, role) {
+  try {
+    const account = await User.findOne({ _id: req.params.id, role });
+    if (!account) return res.status(404).json({ error: `${role} not found` });
+    if (role === "buyer") {
+      const orders = await Order.countDocuments({ buyer: account._id });
+      if (orders > 0) {
+        return res.status(409).json({
+          error: "This buyer has orders and cannot be deleted. Reject the account instead.",
+        });
+      }
+    }
+    if (role === "supplier" && account.status === "approved") {
+      const approved = await User.countDocuments({ role: "supplier", status: "approved" });
+      if (approved <= 1) {
+        return res.status(409).json({ error: "Cannot delete the only approved supplier" });
+      }
+    }
+    await account.deleteOne();
+    return res.json({ message: `${role} deleted` });
+  } catch (err) {
+    return res.status(500).json({ error: `Failed to delete ${role}` });
+  }
+}
+
+router.delete("/buyers/:id", requireAdmin, (req, res) => deleteAccount(req, res, "buyer"));
+router.delete("/suppliers/:id", requireAdmin, (req, res) => deleteAccount(req, res, "supplier"));
+
 router.get("/orders", async (req, res) => {
   try {
     const orders = await Order.find()
