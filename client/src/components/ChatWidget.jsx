@@ -32,11 +32,23 @@ export default function ChatWidget() {
   // bubble can never sit on top of this button on a phone.
   useEffect(() => {
     function hideBubble() {
-      if (
-        window.$chatwoot &&
-        typeof window.$chatwoot.toggleBubbleVisibility === "function"
-      ) {
-        window.$chatwoot.toggleBubbleVisibility("hide");
+      // Guarded: with hideMessageBubble set, the SDK may not render
+      // a bubble element at all, and toggleBubbleVisibility then
+      // throws "Cannot read properties of null (reading 'classList')"
+      // inside the SDK. That throw used to reach the app error
+      // boundary and replace the whole page with "Something went
+      // wrong" on some loads. Hiding an already-hidden bubble is
+      // optional, so never let it break the page.
+      try {
+        if (
+          window.$chatwoot &&
+          typeof window.$chatwoot.toggleBubbleVisibility === "function" &&
+          document.querySelector(".woot-widget-bubble")
+        ) {
+          window.$chatwoot.toggleBubbleVisibility("hide");
+        }
+      } catch {
+        // Bubble already hidden or SDK not ready: nothing to do.
       }
     }
     window.addEventListener("chatwoot:ready", hideBubble);
@@ -46,8 +58,15 @@ export default function ChatWidget() {
 
   function openChatwoot() {
     if (window.$chatwoot) {
-      if (typeof window.$chatwoot.toggleBubbleVisibility === "function") {
-        window.$chatwoot.toggleBubbleVisibility("hide");
+      try {
+        if (
+          typeof window.$chatwoot.toggleBubbleVisibility === "function" &&
+          document.querySelector(".woot-widget-bubble")
+        ) {
+          window.$chatwoot.toggleBubbleVisibility("hide");
+        }
+      } catch {
+        // See hideBubble above: never break the page for the bubble.
       }
       window.$chatwoot.toggle("open");
     } else {
