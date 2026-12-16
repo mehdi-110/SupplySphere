@@ -63,11 +63,15 @@ export default function Catalogue() {
   // picked yet": the picker then starts at the MOQ (or the quantity
   // already in the cart, if that is higher).
   const [qtyById, setQtyById] = useState({});
+  const [supplierFilter, setSupplierFilter] = useState("all");
+  const [allSuppliers, setAllSuppliers] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    const params = category === "all" ? {} : { category };
+    const params = {};
+    if (category !== "all") params.category = category;
+    if (supplierFilter !== "all") params.supplier = supplierFilter;
     api
       .get("/products", { params })
       .then((res) => {
@@ -83,7 +87,27 @@ export default function Catalogue() {
     return () => {
       cancelled = true;
     };
-  }, [category]);
+  }, [category, supplierFilter]);
+
+  // Supplier chips come from the full catalogue once, so they stay
+  // visible while filtering (same lesson as category chips).
+  useEffect(() => {
+    api
+      .get("/products")
+      .then((res) => {
+        const seen = new Map();
+        (Array.isArray(res.data) ? res.data : []).forEach((p) => {
+          if (p.supplier && p.supplier._id) {
+            seen.set(
+              p.supplier._id,
+              p.supplier.businessName || p.supplier.name || "Supplier"
+            );
+          }
+        });
+        setAllSuppliers([...seen.entries()].map(([id, name]) => ({ id, name })));
+      })
+      .catch(() => {});
+  }, []);
 
   // Always offer every category. Deriving the chips from the loaded
   // products made the other chips vanish as soon as one category was
@@ -162,7 +186,29 @@ export default function Catalogue() {
 
       {/* Picks are unfiltered: showing them above a filtered grid
           made the filter look like it did nothing. */}
-      {category === "all" && <Recommendations />}
+      {allSuppliers.length > 1 && (
+        <div className="chip-row" role="group" aria-label="Filter by supplier">
+          <button
+            type="button"
+            className={`chip ${supplierFilter === "all" ? "chip-active" : ""}`}
+            onClick={() => setSupplierFilter("all")}
+          >
+            All suppliers
+          </button>
+          {allSuppliers.map((s) => (
+            <button
+              type="button"
+              key={s.id}
+              className={`chip ${supplierFilter === s.id ? "chip-active" : ""}`}
+              onClick={() => setSupplierFilter(s.id)}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {category === "all" && supplierFilter === "all" && <Recommendations />}
 
       {loading && (
         <div className="product-grid" aria-label="Loading catalogue">
@@ -202,6 +248,11 @@ export default function Catalogue() {
                   <CategoryIcon size={14} /> {categoryLabel(product.category)}
                 </p>
                 <h3>{product.name}</h3>
+                {product.supplier && (
+                  <p className="product-category">
+                    by {product.supplier.businessName || product.supplier.name}
+                  </p>
+                )}
                 <ul className="product-facts">
                   <li>
                     <Package size={14} /> Pack of {product.packSize}

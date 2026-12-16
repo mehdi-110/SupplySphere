@@ -50,8 +50,17 @@ router.get("/", optionalAuth, async (req, res) => {
   if (req.query.category) {
     filter.category = req.query.category;
   }
+  if (req.query.supplier) {
+    filter.supplier = req.query.supplier;
+  }
+  // A supplier asking for "mine" sees only their own catalogue.
+  if (req.query.mine === "1" && req.user && req.user.role === "supplier") {
+    filter.supplier = req.user._id;
+  }
   try {
-    const products = await Product.find(filter).sort({ category: 1, name: 1 });
+    const products = await Product.find(filter)
+      .populate("supplier", "name businessName")
+      .sort({ category: 1, name: 1 });
     return res.json(products.map((p) => hidePriceIfNeeded(p, req.user)));
   } catch (err) {
     return res.status(500).json({ error: "Failed to list products" });
@@ -60,7 +69,10 @@ router.get("/", optionalAuth, async (req, res) => {
 
 router.get("/:id", optionalAuth, async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findById(req.params.id).populate(
+      "supplier",
+      "name businessName"
+    );
     if (!product || !product.isActive) {
       return res.status(404).json({ error: "Product not found" });
     }
@@ -81,7 +93,10 @@ router.post(
   requireApprovedSupplier,
   async (req, res) => {
     try {
-      const product = await Product.create(req.body);
+      const product = await Product.create({
+        ...req.body,
+        supplier: req.user._id,
+      });
       return res.status(201).json(product);
     } catch (err) {
       return res.status(400).json({ error: err.message });
@@ -96,9 +111,22 @@ router.put(
   requireApprovedSupplier,
   async (req, res) => {
     try {
+      const existing = await Product.findById(req.params.id);
+      if (!existing) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      if (
+        existing.supplier &&
+        String(existing.supplier) !== String(req.user._id)
+      ) {
+        return res
+          .status(403)
+          .json({ error: "This product belongs to another supplier" });
+      }
+      const { supplier, ...fields } = req.body || {};
       const product = await Product.findByIdAndUpdate(
         req.params.id,
-        req.body,
+        fields,
         {
           new: true,
           runValidators: true,
@@ -121,6 +149,18 @@ router.delete(
   requireApprovedSupplier,
   async (req, res) => {
     try {
+      const existing = await Product.findById(req.params.id);
+      if (!existing) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      if (
+        existing.supplier &&
+        String(existing.supplier) !== String(req.user._id)
+      ) {
+        return res
+          .status(403)
+          .json({ error: "This product belongs to another supplier" });
+      }
       const product = await Product.findByIdAndUpdate(
         req.params.id,
         { isActive: false },

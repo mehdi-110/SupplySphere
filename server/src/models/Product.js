@@ -70,6 +70,12 @@ const productSchema = new mongoose.Schema(
       min: [1, "Minimum order quantity must be at least 1"],
       default: 1,
     },
+    // Owning supplier: every supplier has their own catalogue.
+    supplier: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
     // Listed (true) or hidden (false). Hidden products stay in the
     // database but are not shown in the catalogue.
     isActive: {

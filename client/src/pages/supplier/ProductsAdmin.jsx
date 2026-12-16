@@ -66,7 +66,7 @@ export default function ProductsAdmin() {
     setLoading(true);
     setError("");
     api
-      .get("/products")
+      .get("/products", { params: { mine: 1 } })
       .then((res) => {
         setProducts(Array.isArray(res.data) ? res.data : []);
         const initial = {};
