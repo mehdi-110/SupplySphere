@@ -121,52 +121,136 @@ export default function Invoices() {
       </table>
 
       {selected && (
-        <article className="invoice-detail">
-          <h2>Invoice {selected.invoiceNumber}</h2>
-          <p>
-            Status: <strong>{selected.status}</strong>
-          </p>
-          <p>Amount: {formatMoney(selected.amount)}</p>
-          <p>
-            Issued:{" "}
-            {selected.issuedAt
-              ? new Date(selected.issuedAt).toLocaleDateString()
-              : "-"}
-          </p>
-          <p>
-            Due:{" "}
-            {selected.dueAt
-              ? new Date(selected.dueAt).toLocaleDateString()
-              : "-"}
-          </p>
-          {selected.paidAt && (
-            <p>
-              Paid: {new Date(selected.paidAt).toLocaleDateString()}
-            </p>
+        <article className="invoice-paper" id="invoice-paper">
+          <div className="invoice-head">
+            <div className="invoice-brand">
+              <img src="/logo.svg" alt="SupplySphere" className="invoice-logo" />
+              <div>
+                <strong>SupplySphere</strong>
+                <span>Wholesale Stationery, Delivered</span>
+                <span>Lahore, Pakistan · support@supplysphere.com</span>
+                <span>Mon–Sat, 9:00 AM – 6:00 PM</span>
+              </div>
+            </div>
+            <div className="invoice-meta">
+              <h2>INVOICE</h2>
+              <span>{selected.invoiceNumber}</span>
+              <span>
+                Issued:{" "}
+                {selected.issuedAt
+                  ? new Date(selected.issuedAt).toLocaleDateString()
+                  : "-"}
+              </span>
+              <span>
+                Due:{" "}
+                {selected.dueAt
+                  ? new Date(selected.dueAt).toLocaleDateString()
+                  : "-"}
+              </span>
+              <span className={`invoice-stamp ${selected.status === "paid" ? "is-paid" : ""}`}>
+                {selected.status === "paid" ? "PAID" : "UNPAID"}
+              </span>
+            </div>
+          </div>
+
+          <div className="invoice-parties">
+            <div>
+              <h3>Billed to</h3>
+              <strong>{selected.buyer?.businessName || selected.buyer?.name || "Buyer"}</strong>
+              <span>{selected.buyer?.name}</span>
+              <span>{selected.buyer?.email}</span>
+              {selected.order?.shippingAddress && (
+                <span>{selected.order.shippingAddress}</span>
+              )}
+            </div>
+            <div>
+              <h3>Order</h3>
+              <span>
+                Order ID:{" "}
+                {orderIdOf(selected)
+                  ? String(orderIdOf(selected)).slice(-6).toUpperCase()
+                  : "-"}
+              </span>
+              <span>Status: {selected.order?.status || "-"}</span>
+              <span>Payment: {selected.order?.paymentMethod || "-"}</span>
+            </div>
+          </div>
+
+          {Array.isArray(selected.order?.items) && selected.order.items.length > 0 && (
+            <table className="invoice-items">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Packs</th>
+                  <th>Price per pack</th>
+                  <th>Line total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {selected.order.items.map((item, i) => (
+                  <tr key={i}>
+                    <td>{item.product?.name || item.name || "Product"}</td>
+                    <td>{item.qtyPacks}</td>
+                    <td>{formatMoney(item.pricePerPack)}</td>
+                    <td>{formatMoney(item.lineTotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-          {selected.status !== "paid" && orderIdOf(selected) && (
-            <p>
+
+          <div className="invoice-totals">
+            {selected.order?.subtotal !== undefined && (
+              <span>Subtotal <strong>{formatMoney(selected.order.subtotal)}</strong></span>
+            )}
+            {selected.order?.bulkDiscount > 0 && (
+              <span>Bulk discount <strong>-{formatMoney(selected.order.bulkDiscount)}</strong></span>
+            )}
+            <span className="invoice-grand">
+              Total due <strong>{formatMoney(selected.amount)}</strong>
+            </span>
+            <span>
+              Paid so far{" "}
+              <strong>
+                {formatMoney(
+                  paymentsForInvoice(selected._id)
+                    .filter((p) => COUNTED_STATUSES.includes(p.status))
+                    .reduce((sum, p) => sum + Number(p.amount || 0), 0)
+                )}
+              </strong>
+            </span>
+          </div>
+
+          {paymentsForInvoice(selected._id).length > 0 && (
+            <div className="invoice-payments">
+              <h3>Payments on this invoice</h3>
+              <ul>
+                {paymentsForInvoice(selected._id).map((payment) => (
+                  <li key={payment._id}>
+                    {formatMoney(payment.amount)} by {payment.method} —{" "}
+                    {payment.status} —{" "}
+                    {new Date(payment.paidAt).toLocaleDateString()}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <p className="invoice-thanks">
+            Thank you for ordering with SupplySphere. Payment is due within
+            30 days of issue.
+          </p>
+
+          <div className="invoice-actions">
+            <button className="button" type="button" onClick={() => window.print()}>
+              Print invoice
+            </button>
+            {selected.status !== "paid" && orderIdOf(selected) && (
               <Link className="button" to={`/orders/${orderIdOf(selected)}?pay=1`}>
                 <CreditCard size={18} /> Pay now
               </Link>
-            </p>
-          )}
-          <h3>Payments on this invoice</h3>
-          {paymentsForInvoice(selected._id).length === 0 ? (
-            <p>No payments recorded yet.</p>
-          ) : (
-            <ul>
-              {paymentsForInvoice(selected._id).map((payment) => (
-                <li key={payment._id}>
-                  {formatMoney(payment.amount)} by {payment.method}
-                  {" — "}
-                  {payment.status}
-                  {" — "}
-                  {new Date(payment.paidAt).toLocaleDateString()}
-                </li>
-              ))}
-            </ul>
-          )}
+            )}
+          </div>
         </article>
       )}
     </div>

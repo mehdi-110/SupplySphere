@@ -84,8 +84,11 @@ router.get("/", authenticate, async (req, res) => {
 router.get("/:id", authenticate, async (req, res) => {
   try {
     const invoice = await Invoice.findById(req.params.id)
-      .populate("order")
-      .populate("buyer", "name businessName email");
+      .populate({
+        path: "order",
+        populate: { path: "items.product", select: "name" },
+      })
+      .populate("buyer", "name businessName email phone");
     if (!invoice) {
       return res.status(404).json({ error: "Invoice not found" });
     }
