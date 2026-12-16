@@ -8,7 +8,7 @@
 // exactly the chosen amount.
 // Visual first: real product photos, icon category chips, badges —
 // no long descriptions.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   TriangleAlert,
@@ -85,12 +85,11 @@ export default function Catalogue() {
     };
   }, [category]);
 
-  // Categories actually present in the loaded products, so the filter
-  // can never offer a category the API does not return.
-  const availableCategories = useMemo(() => {
-    const found = [...new Set(products.map((p) => p.category))];
-    return CATEGORIES.filter((c) => found.includes(c));
-  }, [products]);
+  // Always offer every category. Deriving the chips from the loaded
+  // products made the other chips vanish as soon as one category was
+  // picked, so the filter looked broken and switching category meant
+  // going back through All first.
+  const availableCategories = CATEGORIES;
 
   function cartQty(productId) {
     const line = items.find((l) => l.product._id === productId);
@@ -161,7 +160,9 @@ export default function Catalogue() {
         })}
       </div>
 
-      <Recommendations />
+      {/* Picks are unfiltered: showing them above a filtered grid
+          made the filter look like it did nothing. */}
+      {category === "all" && <Recommendations />}
 
       {loading && (
         <div className="product-grid" aria-label="Loading catalogue">
