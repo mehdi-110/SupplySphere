@@ -39,23 +39,24 @@ services:
     ports:
       - "127.0.0.1:5000:5000"
     env_file:
-      - .env
+      - path: .env
+        required: false
     volumes:
       - supplysphere-whatsapp-session:/app/.wwebjs_auth
     environment:
       PORT: 5000
       MONGODB_URI: mongodb://mongo:27017/supplysphere
-      CLIENT_URL: https://ss.labthrust.com
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
       OLLAMA_URL: http://ollama:11434
       OLLAMA_MODEL: llama3.2:1b
-      WHATSAPP_ENABLED: "true"
+      WHATSAPP_ENABLED: "${WHATSAPP_ENABLED:-false}"
 
   client:
     build:
       context: ./client
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-https://ss.labthrust.com/api}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
     container_name: supplysphere-client
     restart: unless-stopped
     depends_on:

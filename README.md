@@ -128,3 +128,43 @@ time, so the commit history shows real progress.
 
 - Step 1: Project structure, docs and deployment skeleton (this commit)
 - Step 2: Backend models and auth (planned)
+
+## Run locally (for examiner / TA)
+
+Prerequisites: Git and Docker Desktop (or Docker Engine + Compose plugin). Node.js is NOT required for the Docker method.
+
+```bash
+git clone https://github.com/mehdi-110/SupplySphere.git
+cd SupplySphere
+cp .env.example .env
+docker compose up -d --build
+docker compose exec server npm run seed
+```
+
+Then open http://localhost:5173 (frontend) — API health: http://localhost:5000/api/health, products: http://localhost:5000/api/products.
+
+Demo logins created by the seed step (passwords come from `.env`):
+- Buyer: buyer@supplysphere.local / buyer123
+- Supplier: supplier@supplysphere.local / supplier123
+- Admin: admin@supplysphere.local / admin123
+
+Notes: first build downloads images and can take a few minutes. WhatsApp, email OTP, Google login, n8n and Chatwoot are optional integrations and are off/not required for local checking; core catalogue, auth, orders, invoices and panels work without them. The AI chat rule answers work locally; open-ended AI replies need the Ollama model: `docker compose exec ollama ollama pull llama3.2:1b`. Stop with `docker compose down` (add `-v` to also delete local data).
+
+### Run without Docker
+
+Prerequisites: Node.js 18+ and MongoDB running locally (or a MongoDB Atlas URI).
+
+```bash
+# terminal 1 - backend
+cd server
+cp .env.example .env   # set MONGODB_URI, JWT_SECRET, SEED_*_PASSWORD values
+npm install
+npm run seed
+npm run dev            # http://localhost:5000
+
+# terminal 2 - frontend
+cd client
+cp .env.example .env   # VITE_API_URL=http://localhost:5000/api
+npm install
+npm run dev            # http://localhost:5173
+```
