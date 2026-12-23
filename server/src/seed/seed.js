@@ -146,16 +146,8 @@ async function seed() {
   }
   await mongoose.connect(process.env.MONGODB_URI);
 
-  for (const product of SAMPLE_PRODUCTS) {
-    await Product.findOneAndUpdate({ name: product.name }, product, {
-      upsert: true,
-      new: true,
-      runValidators: true,
-    });
-  }
-
   const supplierHash = await bcrypt.hash(process.env.SEED_SUPPLIER_PASSWORD, 10);
-  await User.findOneAndUpdate(
+  const supplier = await User.findOneAndUpdate(
     { email: "supplier@supplysphere.local" },
     {
       name: "SupplySphere Supplier",
@@ -168,6 +160,16 @@ async function seed() {
     },
     { upsert: true, new: true, runValidators: true }
   );
+
+  // Sample products belong to the demo supplier, so the supplier
+  // panel shows its own catalogue on a fresh local install.
+  for (const product of SAMPLE_PRODUCTS) {
+    await Product.findOneAndUpdate(
+      { name: product.name },
+      { ...product, supplier: supplier._id },
+      { upsert: true, new: true, runValidators: true }
+    );
+  }
 
   const buyerHash = await bcrypt.hash(process.env.SEED_BUYER_PASSWORD, 10);
   await User.findOneAndUpdate(
