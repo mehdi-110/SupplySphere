@@ -26,6 +26,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import OtpForm from "../components/OtpForm";
+import { normalizePhone, phoneError } from "../utils/phone";
 
 const BUSINESS_TYPES = [
   { value: "retailer", label: "Retailer" },
@@ -62,6 +63,7 @@ export default function Register() {
     setBusy(true);
     const result = await register({
       ...form,
+      phone: normalizePhone(form.phone),
       email: emailNormalized(),
     });
     setBusy(false);
@@ -83,6 +85,8 @@ export default function Register() {
   // without verification (local-development behaviour, see docs/AUTH.md).
   async function handleDetailsSubmit(event) {
     event.preventDefault();
+    const pErr = phoneError(form.phone);
+    if (pErr) { setError(pErr); return; }
     setError("");
     setNotice("");
     setBusy(true);
@@ -199,8 +203,8 @@ export default function Register() {
                 />
               </label>
               <label>
-                Phone <span className="optional-tag">(optional)</span>
-                <input value={form.phone} onChange={update("phone")} />
+                Phone (WhatsApp) <span className="req-star" aria-hidden="true">*</span>
+                <input value={form.phone} onChange={update("phone")} required placeholder="03xxxxxxxxx" autoComplete="tel" />
               </label>
               <label>
                 Address <span className="optional-tag">(optional)</span>

@@ -20,6 +20,7 @@ import OrderTimeline from "../components/OrderTimeline";
 import PayForOrder from "../components/PayForOrder";
 import { paymentMethodLabel } from "../components/PaymentMethodPicker";
 import { formatMoney } from "../utils/money";
+import { formatDateTime } from "../utils/datetime";
 
 function orderTitle(order) {
   return `Order ${String(order._id).slice(-6).toUpperCase()}`;
@@ -165,7 +166,7 @@ export default function Orders() {
                   {formatMoney(order.total)}
                 </span>
                 <span className="muted">
-                  {new Date(order.createdAt).toLocaleDateString()}
+                  Placed: {formatDateTime(order.createdAt)}
                 </span>
               </Link>
             </li>
@@ -186,6 +187,7 @@ export default function Orders() {
                 <> ({paymentMethodLabel(selected.paymentMethod)})</>
               )}
             </p>
+            <p className="muted">Placed: {formatDateTime(selected.createdAt)}</p>
             <OrderTimeline status={selected.status} />
 
             {selected.paymentStatus !== "paid" &&

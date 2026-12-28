@@ -50,6 +50,22 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const BUSINESS_TYPES = ["retailer", "school", "office"];
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
+
+const PHONE_RE = /^03\d{9}$/;
+function normalizePhone(value) {
+  let digits = String(value || "").replace(/[\s\-()]/g, "");
+  if (digits.startsWith("+92")) digits = "0" + digits.slice(3);
+  else if (digits.startsWith("92") && digits.length === 12) digits = "0" + digits.slice(2);
+  return digits;
+}
+// Phone is mandatory and must be an 11-digit Pakistani mobile.
+function phoneProblem(value) {
+  if (!String(value || "").trim()) return "Phone number is required";
+  if (!PHONE_RE.test(normalizePhone(value)))
+    return "Phone number must be 11 digits (03xxxxxxxxx)";
+  return null;
+}
+
 function signToken(user) {
   return jwt.sign(
     { id: user._id, role: user.role },
@@ -84,9 +100,9 @@ function otpErrorResponse(res, result) {
 router.post("/register", async (req, res) => {
   const { name, businessName, email, password, phone, address, businessType } =
     req.body || {};
-  if (!name || !businessName || !email || !password || !businessType) {
+  if (!name || !businessName || !email || !password || !businessType || !phone) {
     return res.status(400).json({
-      error: "Name, business name, email, password and business type are required",
+      error: "Name, business name, email, password, phone and business type are required",
     });
   }
   if (!BUSINESS_TYPES.includes(businessType)) {
@@ -99,6 +115,8 @@ router.post("/register", async (req, res) => {
       .status(400)
       .json({ error: "Password must be at least 8 characters" });
   }
+  const regPhoneErr = phoneProblem(phone);
+  if (regPhoneErr) return res.status(400).json({ error: regPhoneErr });
   try {
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {
@@ -130,7 +148,7 @@ router.post("/register", async (req, res) => {
       businessName,
       email: email.toLowerCase(),
       passwordHash,
-      phone: phone || "",
+      phone: normalizePhone(phone),
       address: address || "",
       businessType,
       role: "buyer",
@@ -159,11 +177,13 @@ router.post("/register", async (req, res) => {
 router.post("/register-supplier", async (req, res) => {
   const { name, businessName, email, password, phone, address } =
     req.body || {};
-  if (!name || !businessName || !email || !password) {
+  if (!name || !businessName || !email || !password || !phone) {
     return res.status(400).json({
-      error: "Name, business name, email and password are required",
+      error: "Name, business name, email, password and phone are required",
     });
   }
+  const supPhoneErr = phoneProblem(phone);
+  if (supPhoneErr) return res.status(400).json({ error: supPhoneErr });
   if (password.length < 8) {
     return res
       .status(400)
@@ -195,7 +215,7 @@ router.post("/register-supplier", async (req, res) => {
       businessName,
       email: email.toLowerCase(),
       passwordHash,
-      phone: phone || "",
+      phone: normalizePhone(phone),
       address: address || "",
       businessType: "office",
       role: "supplier",
@@ -456,6 +476,71 @@ router.post("/reset-password", async (req, res) => {
 
 router.get("/me", authenticate, (req, res) => {
   return res.json({ user: req.user });
+});
+
+// PUT /api/auth/me — update own profile. Only name, businessName,
+// phone, address and businessType are editable; email, role and
+// status can never be changed here (approval stays with supplier/admin).
+router.put("/me", authenticate, async (req, res) => {
+  const { name, businessName, phone, address, businessType } = req.body || {};
+  if (name !== undefined && !String(name).trim()) {
+    return res.status(400).json({ error: "Name is required" });
+  }
+  if (businessName !== undefined && !String(businessName).trim()) {
+    return res.status(400).json({ error: "Business name is required" });
+  }
+  if (businessType !== undefined && !BUSINESS_TYPES.includes(businessType)) {
+    return res
+      .status(400)
+      .json({ error: "Business type must be retailer, school or office" });
+  }
+  const profPhoneErr = phoneProblem(phone);
+  if (profPhoneErr) return res.status(400).json({ error: profPhoneErr });
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+    if (name !== undefined) user.name = String(name).trim();
+    if (businessName !== undefined) user.businessName = String(businessName).trim();
+    user.phone = normalizePhone(phone);
+    if (address !== undefined) user.address = String(address).trim();
+    if (businessType !== undefined) user.businessType = businessType;
+    await user.save();
+    return res.json({ user, message: "Profile updated" });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to update profile" });
+  }
+});
+
+// POST /api/auth/change-password — verify current password, set new one.
+router.post("/change-password", authenticate, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!currentPassword || !newPassword) {
+    return res
+      .status(400)
+      .json({ error: "Current and new password are required" });
+  }
+  if (newPassword.length < 8) {
+    return res
+      .status(400)
+      .json({ error: "Password must be at least 8 characters" });
+  }
+  try {
+    const user = await User.findById(req.user._id).select("+passwordHash");
+    if (!user || !user.passwordHash) {
+      return res
+        .status(400)
+        .json({ error: "This account has no password. Use forgot password to set one." });
+    }
+    const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!ok) {
+      return res.status(401).json({ error: "Current password is incorrect" });
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    return res.json({ message: "Password changed" });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to change password" });
+  }
 });
 
 module.exports = router;

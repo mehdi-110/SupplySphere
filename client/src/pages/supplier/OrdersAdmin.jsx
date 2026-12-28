@@ -8,6 +8,7 @@ import { Link, useParams } from "react-router-dom";
 import api, { apiErrorMessage } from "../../api/client";
 import OrderTimeline from "../../components/OrderTimeline";
 import { formatMoney } from "../../utils/money";
+import { formatDateTime } from "../../utils/datetime";
 
 const STATUSES = ["", "pending", "confirmed", "packed", "shipped", "delivered", "cancelled"];
 const NEXT_STATUS = {
@@ -130,6 +131,7 @@ export default function OrdersAdmin() {
                     ? order.buyer.businessName || order.buyer.name
                     : "Unknown buyer"}
                 </span>
+                <span className="muted">Placed: {formatDateTime(order.createdAt)}</span>
               </Link>
             </li>
           ))}
@@ -146,6 +148,7 @@ export default function OrdersAdmin() {
                   : "Unknown buyer"}
               </strong>
             </p>
+            <p className="muted">Placed: {formatDateTime(selected.createdAt)}</p>
             <p>
               Status: <strong>{selected.status}</strong> - payment:{" "}
               <strong>{selected.paymentStatus}</strong>

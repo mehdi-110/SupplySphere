@@ -23,6 +23,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   UserPlus,
+  UserRound,
   X,
 } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -36,6 +37,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
 import Invoices from "./pages/Invoices";
+import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import SupplierDashboard from "./pages/supplier/Dashboard";
 import Buyers from "./pages/supplier/Buyers";
@@ -270,6 +272,12 @@ function Header() {
       show: isLoggedIn && user.role === "buyer",
     },
     {
+      to: "/profile",
+      label: "Profile",
+      icon: UserRound,
+      show: isLoggedIn,
+    },
+    {
       to: "/invoices",
       label: "Invoices",
       icon: Receipt,
@@ -277,6 +285,7 @@ function Header() {
     },
   ].filter((link) => link.show);
 
+  const showCart = !isLoggedIn || user.role === "buyer";
   const cartLabel = (
     <>
       <ShoppingCart size={17} /> Cart{" "}
@@ -295,6 +304,7 @@ function Header() {
           <span className="brand-name">SupplySphere</span>
         </Link>
         <div className="header-mobile-actions">
+          {showCart && (
           <Link
             className="header-cart-button"
             to="/checkout"
@@ -303,6 +313,7 @@ function Header() {
             <ShoppingCart size={20} />
             {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
           </Link>
+          )}
           <button
             className="header-menu-button"
             type="button"
@@ -320,9 +331,11 @@ function Header() {
               <link.icon size={17} /> {link.label}
             </NavLink>
           ))}
-          <NavLink to="/checkout" className={navLinkClass}>
-            {cartLabel}
-          </NavLink>
+          {showCart && (
+            <NavLink to="/checkout" className={navLinkClass}>
+              {cartLabel}
+            </NavLink>
+          )}
           {isLoggedIn ? (
             <>
               <span className="header-user">
@@ -356,9 +369,11 @@ function Header() {
               <link.icon size={18} /> {link.label}
             </Link>
           ))}
-          <Link to="/checkout" onClick={() => setMenuOpen(false)}>
-            {cartLabel}
-          </Link>
+          {showCart && (
+            <Link to="/checkout" onClick={() => setMenuOpen(false)}>
+              {cartLabel}
+            </Link>
+          )}
           {isLoggedIn ? (
             <>
               <span className="mobile-nav-user">
@@ -541,6 +556,14 @@ export default function App() {
               element={
                 <RequireLogin>
                   <Invoices />
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <RequireLogin>
+                  <Profile />
                 </RequireLogin>
               }
             />

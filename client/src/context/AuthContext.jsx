@@ -186,6 +186,10 @@ export function AuthProvider({ children }) {
     }
   }
 
+  function updateUser(nextUser) {
+    saveSession(nextUser);
+  }
+
   function logout() {
     clearSession();
   }
@@ -209,6 +213,7 @@ export function AuthProvider({ children }) {
     sendOtp,
     verifyOtp,
     resetPassword,
+    updateUser,
     logout,
   };
 

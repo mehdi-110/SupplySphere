@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { CreditCard, LoaderCircle, Receipt } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
 import { formatMoney } from "../utils/money";
+import { formatDateTime } from "../utils/datetime";
 
 const COUNTED_STATUSES = ["recorded", "verified"];
 
@@ -141,6 +142,9 @@ export default function Invoices() {
                   ? new Date(selected.issuedAt).toLocaleDateString()
                   : "-"}
               </span>
+              {selected.order && selected.order.createdAt && (
+                <span>Order placed: {formatDateTime(selected.order.createdAt)}</span>
+              )}
               <span>
                 Due:{" "}
                 {selected.dueAt

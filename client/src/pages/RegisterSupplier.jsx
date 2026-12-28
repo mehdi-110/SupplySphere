@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import OtpForm from "../components/OtpForm";
+import { normalizePhone, phoneError } from "../utils/phone";
 
 export default function RegisterSupplier() {
   const { registerSupplier, sendOtp } = useAuth();
@@ -51,6 +52,7 @@ export default function RegisterSupplier() {
     setBusy(true);
     const result = await registerSupplier({
       ...form,
+      phone: normalizePhone(form.phone),
       email: emailNormalized(),
     });
     setBusy(false);
@@ -71,6 +73,8 @@ export default function RegisterSupplier() {
   // without verification (local-development behaviour).
   async function handleDetailsSubmit(event) {
     event.preventDefault();
+    const pErr = phoneError(form.phone);
+    if (pErr) { setError(pErr); return; }
     setError("");
     setNotice("");
     setBusy(true);
@@ -167,8 +171,8 @@ export default function RegisterSupplier() {
               />
             </label>
             <label>
-              Phone <span className="optional-tag">(optional)</span>
-              <input value={form.phone} onChange={update("phone")} />
+              Phone (WhatsApp) <span className="req-star" aria-hidden="true">*</span>
+              <input value={form.phone} onChange={update("phone")} required placeholder="03xxxxxxxxx" autoComplete="tel" />
             </label>
             <label>
               Address <span className="optional-tag">(optional)</span>

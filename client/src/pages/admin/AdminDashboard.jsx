@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/client";
 import { formatMoney } from "../../utils/money";
+import { formatDateTime } from "../../utils/datetime";
 
 const STATUSES = ["pending", "approved", "rejected", "all"];
 
@@ -375,6 +376,7 @@ export default function AdminDashboard() {
               <th>Order</th>
               <th>Buyer</th>
               <th>Status</th>
+              <th>Placed</th>
               <th>Total</th>
             </tr>
           </thead>
@@ -388,6 +390,7 @@ export default function AdminDashboard() {
                     : "Unknown buyer"}
                 </td>
                 <td>{order.status}</td>
+                <td>{formatDateTime(order.createdAt)}</td>
                 <td>{formatMoney(order.total)}</td>
               </tr>
             ))}

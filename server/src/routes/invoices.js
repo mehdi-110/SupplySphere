@@ -72,7 +72,7 @@ router.get("/", authenticate, async (req, res) => {
       filter.buyer = req.user._id;
     }
     const invoices = await Invoice.find(filter)
-      .populate("order", "total status")
+      .populate("order", "total status createdAt")
       .populate("buyer", "name businessName email")
       .sort({ issuedAt: -1 });
     return res.json(invoices);

@@ -4,9 +4,16 @@
 // a line can never go below its MOQ or above available stock.
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { calculateBulkDiscount } from "../utils/money";
+import { useAuth } from "./AuthContext";
 
 const CartContext = createContext(null);
-const CART_KEY = "supplysphere_cart";
+// Cart is scoped per user: each account has its own stored cart,
+// guests have a separate one. The old shared key is removed so one
+// user never sees another user's items.
+const LEGACY_CART_KEY = "supplysphere_cart";
+function cartKey(user) {
+  return `supplysphere_cart_${user ? user._id : "guest"}`;
+}
 
 function clampQty(product, qty) {
   if (!product || typeof product !== "object") return Math.floor(Number(qty) || 0);
@@ -42,18 +49,19 @@ function sanitizeCart(parsed) {
     }));
 }
 
-function readStoredCart() {
+function readStoredCart(key) {
   try {
-    const raw = localStorage.getItem(CART_KEY);
+    localStorage.removeItem(LEGACY_CART_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? sanitizeCart(JSON.parse(raw)) : [];
   } catch {
     return [];
   }
 }
 
-function writeStoredCart(items) {
+function writeStoredCart(key, items) {
   try {
-    localStorage.setItem(CART_KEY, JSON.stringify(items));
+    localStorage.setItem(key, JSON.stringify(items));
   } catch {
     // Storage can be full or blocked (private mode, WebView): the
     // cart still works in memory, it just does not persist.
@@ -61,13 +69,26 @@ function writeStoredCart(items) {
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(readStoredCart);
+  const { user } = useAuth();
+  const key = cartKey(user);
+  const canUseCart = !user || user.role === "buyer";
+  const [items, setItems] = useState(() => readStoredCart(key));
+  const [loadedKey, setLoadedKey] = useState(key);
+
+  // Login/logout/account switch: load only that user's cart.
+  useEffect(() => {
+    if (key !== loadedKey) {
+      setItems(readStoredCart(key));
+      setLoadedKey(key);
+    }
+  }, [key, loadedKey]);
 
   useEffect(() => {
-    writeStoredCart(items);
-  }, [items]);
+    if (key === loadedKey) writeStoredCart(key, items);
+  }, [key, loadedKey, items]);
 
   function addToCart(product, qty) {
+    if (!canUseCart) return;
     const wanted = qty === undefined ? product.moq : qty;
     setItems((prev) => {
       const existing = prev.find((line) => line.product._id === product._id);
@@ -118,7 +139,7 @@ export function CartProvider({ children }) {
   }, [items]);
 
   const value = {
-    items,
+    items: canUseCart ? items : [],
     totals,
     addToCart,
     updateQty,
