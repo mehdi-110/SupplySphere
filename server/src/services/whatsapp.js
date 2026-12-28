@@ -138,6 +138,22 @@ async function init() {
       starting = false;
       client = null;
     });
+
+    // Inbound chatbot: buyers order/track from WhatsApp.
+    // Ignore groups, status broadcasts and our own messages.
+    client.on("message", async (msg) => {
+      try {
+        if (!msg || msg.fromMe) return;
+        const from = String(msg.from || "");
+        if (!from.endsWith("@c.us")) return; // groups (@g.us), status, channels
+        if (msg.type && msg.type !== "chat") return;
+        const phone = from.replace("@c.us", "");
+        const send = async (text) => { await client.sendMessage(from, text); };
+        await require("./whatsappBot").handleMessage(phone, msg.body, send);
+      } catch (err) {
+        console.error("WhatsApp bot error:", err.message);
+      }
+    });
     await client.initialize();
   } catch (err) {
     console.error("WhatsApp client failed to start:", err.message);
