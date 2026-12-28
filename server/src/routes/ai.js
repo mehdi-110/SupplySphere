@@ -130,6 +130,7 @@ router.post("/chat", optionalAuthenticate, async (req, res) => {
     step: typeof state.step === "string" ? state.step : "menu",
     stepData: state.stepData && typeof state.stepData === "object" ? state.stepData : {},
     lastCatalogue: Array.isArray(state.lastCatalogue) ? state.lastCatalogue : [],
+    language: typeof state.language === "string" ? state.language : "roman_urdu",
     history: Array.isArray(body.history)
       ? body.history.slice(-12).filter((h) => h && h.text)
           .map((h) => ({ role: h.role === "user" ? "user" : "assistant", text: String(h.text).slice(0, 300) }))
@@ -161,6 +162,7 @@ router.post("/chat", optionalAuthenticate, async (req, res) => {
       step: session.step,
       stepData: session.stepData,
       lastCatalogue: session.lastCatalogue.map(String),
+      language: session.language || "roman_urdu",
     },
     history: session.history,
   });

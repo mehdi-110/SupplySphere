@@ -19,6 +19,8 @@ const whatsappCartSchema = new mongoose.Schema(
     // checkout_payment | checkout_confirm | track_pick | cancel_pick |
     // cancel_confirm
     step: { type: String, default: "menu" },
+    // Preferred reply language: en | roman_urdu | urdu
+    language: { type: String, default: "roman_urdu" },
     stepData: { type: mongoose.Schema.Types.Mixed, default: {} },
     // Product ids in the order last shown, so "add 2 x 5" / a bare
     // number resolves to the same product the buyer saw.

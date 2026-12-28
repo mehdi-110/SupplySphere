@@ -64,9 +64,34 @@ function fmtDate(dt) {
 }
 const head = (t) => `🛒 *SupplySphere*\n━━━━━━━━━━━━━━━\n${t}`;
 
+// Language: the user talks, we answer in the same language.
+// en | roman_urdu | urdu. Explicit requests switch immediately
+// and the preference is remembered in the session.
+function detectLanguage(text, current) {
+  const t = String(text || "");
+  if (/[\u0600-\u06FF]/.test(t)) return "urdu";
+  const lower = t.toLowerCase();
+  if (/\b(english|angrezi)\b/.test(lower)) return "en";
+  if (/\b(urdu|roman urdu)\b/.test(lower)) return "roman_urdu";
+  const enWords = (lower.match(/\b(the|please|send|show|what|how|are|you|my|order|menu|price|available|want|need|thanks|thank|hello|hi|boss|is|in|to|for|me|can|could|would|check|track|where|when|give|tell)\b/g) || []).length;
+  const ruWords = (lower.match(/\b(kesy|kaise|kahan|mera|meri|mujhe|chahiye|batao|bata|karo|kar|do|hai|hain|ho|kya|kitna|kitne|dal|bhejo|dikhao|wala|wali|bhai|yar|shukriya|salam|theek|abhi|phir|aur|nahi|han|aap|tum)\b/g) || []).length;
+  if (enWords > ruWords && enWords >= 2) return "en";
+  if (ruWords > enWords && ruWords >= 1) return "roman_urdu";
+  if (enWords === 1 && ruWords === 0) return "en";
+  return current || "roman_urdu";
+}
+const langOf = (session) => (session && session.language) || "roman_urdu";
+// pick localized string: L(lang, english, roman_urdu, urdu?)
+function L(lang, en, ru, ur) {
+  if (lang === "en") return en;
+  if (lang === "urdu") return ur || ru;
+  return ru;
+}
+
 async function findUserByPhone(phone) {
-  const users = await User.find({ phone: { $nin: ["", null] } });
-  return users.find((u) => normalizePhone(u.phone) === phone) || null;
+  const users = await User.find({ phone: { $nin: ["", null] } }).sort({ createdAt: 1 });
+  const matches = users.filter((u) => normalizePhone(u.phone) === phone);
+  return matches.find((u) => u.role === "buyer" && u.status === "approved") || matches[0] || null;
 }
 const isApprovedBuyer = (u) => u && u.role === "buyer" && u.status === "approved";
 
@@ -82,24 +107,73 @@ async function getSession(phone, user) {
 }
 async function save(s) { if (s && typeof s.save === "function") { s.markModified("stepData"); await s.save(); } }
 
-function menuText(user) {
+function menuText(user, lang, session) {
+  lang = lang || "roman_urdu";
   const name = user ? (user.businessName || user.name) : null;
-  const lines = [head(name ? `Assalam-o-Alaikum ${name}! 👋` : "Assalam-o-Alaikum! 👋"),
-    "Main SupplySphere ka WhatsApp assistant hun. Number bhejo ya command likho:", "",
-    "1️⃣ Catalogue — products dekho",
-    "2️⃣ Cart — mera cart",
-    "3️⃣ Checkout — order book karo",
-    "4️⃣ My Orders — mere orders",
-    "5️⃣ Track Order",
-    "6️⃣ Invoice",
-    "7️⃣ Offers — bulk discount",
-    "8️⃣ Payment info",
-    "9️⃣ Support — insaan se baat",
+  const cartCount = session && session.items ? session.items.length : 0;
+  const greet = name
+    ? L(lang, `Assalam-o-Alaikum ${name}! 👋`, `Assalam-o-Alaikum ${name}! 👋`, `السلام علیکم ${name}! 👋`)
+    : L(lang, "Assalam-o-Alaikum! 👋", "Assalam-o-Alaikum! 👋", "السلام علیکم! 👋");
+  const intro = L(lang,
+    "I am your SupplySphere assistant. Ask me anything in your own words, or pick a number:",
+    "Main SupplySphere ka assistant hun. Apne alfaaz mein kuch bhi poocho, ya number chuno:",
+    "میں سپلائی اسفیئر کا اسسٹنٹ ہوں۔ اپنے الفاظ میں کچھ بھی پوچھیں، یا نمبر چنیں:");
+  const items = lang === "en" ? [
+    "1️⃣ Catalogue — browse products", "2️⃣ Cart — my cart",
+    "3️⃣ Checkout — place an order", "4️⃣ My Orders",
+    "5️⃣ Track Order", "6️⃣ Invoice", "7️⃣ Offers — bulk discount",
+    "8️⃣ Payment info", "9️⃣ Support — talk to a human",
+    "0️⃣ Commands list (/cmd)"]
+    : lang === "urdu" ? [
+    "1️⃣ کیٹلاگ — پروڈکٹس دیکھیں", "2️⃣ کارٹ — میرا کارٹ",
+    "3️⃣ چیک آؤٹ — آرڈر بک کریں", "4️⃣ میرے آرڈرز",
+    "5️⃣ آرڈر ٹریک کریں", "6️⃣ انوائس", "7️⃣ آفرز — بلک ڈسکاؤنٹ",
+    "8️⃣ پیمنٹ کی معلومات", "9️⃣ سپورٹ — انسان سے بات",
+    "0️⃣ کمانڈز کی فہرست (/cmd)"]
+    : [
+    "1️⃣ Catalogue — products dekho", "2️⃣ Cart — mera cart",
+    "3️⃣ Checkout — order book karo", "4️⃣ My Orders — mere orders",
+    "5️⃣ Track Order", "6️⃣ Invoice", "7️⃣ Offers — bulk discount",
+    "8️⃣ Payment info", "9️⃣ Support — insaan se baat",
     "0️⃣ Commands list (/cmd)"];
-  if (!user) lines.push("", `📝 Account nahi hai? Register karo: ${SITE}/register`, "Approval ke baad prices aur ordering khul jayegi.");
+  const lines = [head(greet), intro, "", ...items];
+  if (cartCount > 0 && isApprovedBuyer(user))
+    lines.push("", L(lang,
+      `🛒 You have ${cartCount} item(s) in your cart — say "checkout" whenever you are ready.`,
+      `🛒 Cart mein ${cartCount} item hai — tayyar ho to "checkout" keh do.`,
+      `🛒 کارٹ میں ${cartCount} آئٹم ہے — تیار ہوں تو "checkout" کہہ دیں۔`));
+  if (!user) lines.push("", L(lang,
+    `📝 No account yet? Register here: ${SITE}/register\nPrices and ordering open up after approval.`,
+    `📝 Account nahi hai? Register karo: ${SITE}/register\nApproval ke baad prices aur ordering khul jayegi.`,
+    `📝 اکاؤنٹ نہیں ہے؟ رجسٹر کریں: ${SITE}/register\nمنظوری کے بعد قیمتیں اور آرڈرنگ کھل جائے گی۔`));
   else if (user.role === "buyer" && user.status !== "approved")
-    lines.push("", `⏳ Tumhara account abhi *${user.status}* hai. Approval ke baad prices aur ordering khul jayegi.`);
+    lines.push("", L(lang,
+      `⏳ Your account is *${user.status}* right now. Prices and ordering open after approval.`,
+      `⏳ Tumhara account abhi *${user.status}* hai. Approval ke baad prices aur ordering khul jayegi.`));
   return lines.join("\n");
+}
+
+function cmdText(lang) {
+  if (lang !== "en") return CMD_TEXT;
+  return [
+    "⌨️ *SupplySphere Commands*", "━━━━━━━━━━━━━━━",
+    "*/menu* — open the main menu",
+    "*/catalogue* — browse all products (prices for approved buyers)",
+    "*/add 2 x 5* — add 5 packs of product 2 to your cart",
+    "*/cart* — view your cart",
+    "*/remove 1* — remove cart item 1",
+    "*/clear* — empty your cart",
+    "*/checkout* — place your order",
+    "*/orders* — your last 5 orders",
+    "*/track* — track an order (or */track <order-id>*)",
+    "*/invoice* — latest invoice details",
+    "*/cancel* — cancel a pending order",
+    "*/offers* — bulk discounts (50+ packs 5%, 100+ packs 10%)",
+    "*/payment* — payment methods",
+    "*/support* — talk to a human",
+    "*/cmd* or */help* — this commands list", "",
+    "No slash needed: just write *menu, catalogue, cart, orders* in your own words, or send a menu number.",
+  ].join("\n");
 }
 
 async function catalogue(session, user, send) {
@@ -107,15 +181,17 @@ async function catalogue(session, user, send) {
   session.lastCatalogue = products.map((p) => p._id);
   session.step = "catalogue";
   const showPrices = isApprovedBuyer(user);
-  const lines = [head("📦 *Catalogue*"), ""];
+  const lang = langOf(session);
+  const lines = [head(L(lang, "📦 *Catalogue*", "📦 *Catalogue*", "📦 *کیٹلاگ*")), ""];
   products.forEach((p, i) => {
     lines.push(`*${i + 1}.* ${p.name}`);
     lines.push(`   Pack: ${p.packSize} units • MOQ: ${p.moq} packs • Stock: ${p.stock} packs` +
       (showPrices ? ` • *${rs(p.pricePerPack)}/pack*` : ""));
   });
   lines.push("");
-  if (showPrices) lines.push("Detail ke liye product ka number bhejo.", "Cart mein dalne ke liye: */add <number> x <packs>*  (maslan /add 2 x 5)");
-  else lines.push("🔒 Prices sirf approved buyers ko dikhti hain.", `Register: ${SITE}/register`);
+  if (showPrices) lines.push(L(lang, "Send a product number for details.", "Detail ke liye product ka number bhejo.", "تفصیل کے لیے پروڈکٹ کا نمبر بھیجیں۔"),
+    L(lang, "To add to cart: */add <number> x <packs>* (e.g. /add 2 x 5)", "Cart mein dalne ke liye: */add <number> x <packs>*  (maslan /add 2 x 5)"));
+  else lines.push(L(lang, "🔒 Prices are visible to approved buyers only.", "🔒 Prices sirf approved buyers ko dikhti hain.", "🔒 قیمتیں صرف منظور شدہ خریداروں کو نظر آتی ہیں۔"), `Register: ${SITE}/register`);
   await save(session);
   await send(lines.join("\n"));
 }
@@ -152,27 +228,33 @@ async function cartLines(session) {
 }
 
 async function showCart(session, user, send) {
-  if (!isApprovedBuyer(user)) return send(needBuyer(user));
+  if (!isApprovedBuyer(user)) return send(needBuyer(user, langOf(session)));
   const c = await cartLines(session);
-  if (!c.items.length) return send(head("🛒 Cart khaali hai.\n*/catalogue* se products dekho, */add 1 x 5* se dalo."));
-  const lines = [head("🛒 *Mera Cart*"), ""];
+  const lang = langOf(session);
+  if (!c.items.length) return send(head(L(lang, "🛒 Your cart is empty.\nBrowse */catalogue*, add with */add 1 x 5*.", "🛒 Cart khaali hai.\n*/catalogue* se products dekho, */add 1 x 5* se dalo.", "🛒 کارٹ خالی ہے۔")));
+  const lines = [head(L(lang, "🛒 *My Cart*", "🛒 *Mera Cart*", "🛒 *میرا کارٹ*")), ""];
   c.items.forEach((it, i) => lines.push(`*${i + 1}.* ${it.p.name} — ${it.qty} packs × ${rs(it.p.pricePerPack)} = *${rs(it.lineTotal)}*`));
   lines.push("", `Subtotal: ${rs(c.subtotal)}`);
   if (c.discount > 0) lines.push(`Bulk discount (${c.rate * 100}%): −${rs(c.discount)} 🎉`);
   else if (c.totalPacks < 50) lines.push(`💡 ${50 - c.totalPacks} packs aur dalo to 5% bulk discount milega.`);
-  lines.push(`*Total: ${rs(c.total)}*`, "", "*/checkout* order book karo • */remove <number>* item hatao • */clear* cart khaali");
+  lines.push(`*Total: ${rs(c.total)}*`, "", L(lang, "*/checkout* to place the order • */remove <number>* • */clear*", "*/checkout* order book karo • */remove <number>* item hatao • */clear* cart khaali"));
   session.step = "menu"; await save(session);
   await send(lines.join("\n"));
 }
 
-function needBuyer(user) {
-  if (!user) return head(`🔒 Ye sirf registered buyers ke liye hai.\nRegister karo: ${SITE}/register\nApproval ke baad isi number se order kar sakoge.`);
-  if (user.role !== "buyer") return head("Ye feature buyer accounts ke liye hai.");
-  return head(`⏳ Tumhara account abhi *${user.status}* hai. Approval ke baad ordering khul jayegi.`);
+function needBuyer(user, lang) {
+  lang = lang || "roman_urdu";
+  if (!user) return head(L(lang,
+    `🔒 This is for registered buyers only.\nRegister here: ${SITE}/register\nAfter approval you can order from this same number.`,
+    `🔒 Ye sirf registered buyers ke liye hai.\nRegister karo: ${SITE}/register\nApproval ke baad isi number se order kar sakoge.`));
+  if (user.role !== "buyer") return head(L(lang, "This feature is for buyer accounts.", "Ye feature buyer accounts ke liye hai."));
+  return head(L(lang,
+    `⏳ Your account is *${user.status}* right now. Ordering opens after approval.`,
+    `⏳ Tumhara account abhi *${user.status}* hai. Approval ke baad ordering khul jayegi.`));
 }
 
 async function addToCart(session, user, idx, qty, send) {
-  if (!isApprovedBuyer(user)) return send(needBuyer(user));
+  if (!isApprovedBuyer(user)) return send(needBuyer(user, langOf(session)));
   if (!session.lastCatalogue.length) {
     const products = await Product.find({ isActive: true }).sort({ createdAt: 1 });
     session.lastCatalogue = products.map((p) => p._id);
@@ -189,13 +271,15 @@ async function addToCart(session, user, idx, qty, send) {
   if (existing) existing.qtyPacks = newQty;
   else session.items.push({ product: p._id, qtyPacks: qty });
   session.step = "menu"; await save(session);
-  await send(`✅ *${p.name}* — ${qty} packs cart mein dal diye (kul ${newQty} packs).\n*/cart* dekho ya */checkout* karo.`);
+  await send(L(langOf(session),
+    `✅ Added *${p.name}* — ${qty} packs (total ${newQty} in cart).\nSay */cart* to review or */checkout* to order.`,
+    `✅ *${p.name}* — ${qty} packs cart mein dal diye (kul ${newQty} packs).\n*/cart* dekho ya */checkout* karo.`));
 }
 
 async function startCheckout(session, user, send) {
-  if (!isApprovedBuyer(user)) return send(needBuyer(user));
+  if (!isApprovedBuyer(user)) return send(needBuyer(user, langOf(session)));
   const c = await cartLines(session);
-  if (!c.items.length) return send(head("🛒 Cart khaali hai, pehle */catalogue* se kuch dalo."));
+  if (!c.items.length) return send(head(L(langOf(session), "🛒 Your cart is empty — add something from */catalogue* first.", "🛒 Cart khaali hai, pehle */catalogue* se kuch dalo.")));
   session.step = "checkout_address"; session.stepData = {};
   await save(session);
   const addr = user.address || "";
@@ -204,13 +288,15 @@ async function startCheckout(session, user, send) {
     "", `Subtotal: ${rs(c.subtotal)}`,
     ...(c.discount > 0 ? [`Bulk discount (${c.rate * 100}%): −${rs(c.discount)}`] : []),
     `*Total: ${rs(c.total)}*`, "",
-    addr ? `📍 Delivery address (profile se):\n${addr}\n\nYehi address theek hai to *YES* likho, warna naya address likh do.`
-         : "📍 Delivery address likh do:"].join("\n"));
+    addr ? L(langOf(session),
+        `📍 Delivery address (from your profile):\n${addr}\n\nReply *YES* if this is correct, or type a new address.`,
+        `📍 Delivery address (profile se):\n${addr}\n\nYehi address theek hai to *YES* likho, warna naya address likh do.`)
+         : L(langOf(session), "📍 Please type your delivery address:", "📍 Delivery address likh do:", "📍 ڈیلیوری کا پتہ لکھ دیں:")].join("\n"));
 }
 
 async function checkoutPayment(session, send) {
   session.step = "checkout_payment"; await save(session);
-  await send(["💳 *Payment method* chuno, number bhejo:", "",
+  await send([L(langOf(session), "💳 Choose a *payment method*, send the number:", "💳 *Payment method* chuno, number bhejo:", "💳 *پیمنٹ کا طریقہ* چنیں، نمبر بھیجیں:"), "",
     "1️⃣ Cash on Delivery (COD)", "2️⃣ JazzCash", "3️⃣ Easypaisa", "4️⃣ Bank Transfer"].join("\n"));
 }
 
@@ -225,7 +311,7 @@ async function checkoutConfirm(session, user, send) {
     `*Total: ${rs(c.total)}*`,
     `📍 Address: ${session.stepData.address}`,
     `💳 Payment: ${labels[session.stepData.paymentMethod] || session.stepData.paymentMethod}`,
-    "", "Order book karne ke liye *YES* likho, rokne ke liye *NO*."].join("\n"));
+    "", L(langOf(session), "Reply *YES* to place the order, *NO* to stop.", "Order book karne ke liye *YES* likho, rokne ke liye *NO*.", "آرڈر بک کرنے کے لیے *YES* لکھیں، روکنے کے لیے *NO*۔")].join("\n"));
 }
 
 async function placeOrder(session, user, send) {
@@ -260,8 +346,8 @@ async function placeOrder(session, user, send) {
     "*/orders* se saare orders, */track* se status dekho."].join("\n"));
 }
 
-async function myOrders(user, send) {
-  if (!user || user.role !== "buyer") return send(needBuyer(user));
+async function myOrders(user, send, lang) {
+  if (!user || user.role !== "buyer") return send(needBuyer(user, lang));
   const orders = await Order.find({ buyer: user._id }).sort({ createdAt: -1 }).limit(5);
   if (!orders.length) return send(head("Abhi koi order nahi hai. */catalogue* se pehla order karo."));
   const lines = [head("🧾 *Mere Orders* (last 5)"), ""];
@@ -279,7 +365,7 @@ function timeline(o) {
 }
 
 async function trackOrder(session, user, arg, send) {
-  if (!user || user.role !== "buyer") return send(needBuyer(user));
+  if (!user || user.role !== "buyer") return send(needBuyer(user, langOf(session)));
   let order = null;
   if (arg && /^[a-f0-9]{24}$/i.test(arg.trim())) {
     order = await Order.findOne({ _id: arg.trim(), buyer: user._id }).populate("items.product", "name");
@@ -300,8 +386,8 @@ async function trackOrder(session, user, arg, send) {
     "", timeline(order), "", `🔗 ${SITE}/orders/${order._id}`].join("\n"));
 }
 
-async function latestInvoice(user, send) {
-  if (!user || user.role !== "buyer") return send(needBuyer(user));
+async function latestInvoice(user, send, lang) {
+  if (!user || user.role !== "buyer") return send(needBuyer(user, lang));
   const inv = await Invoice.findOne({ buyer: user._id }).sort({ createdAt: -1 });
   if (!inv) return send(head("Abhi koi invoice nahi hai. Invoice order confirm hone par banta hai."));
   await send([head("🧾 *Latest Invoice*"), "",
@@ -312,7 +398,7 @@ async function latestInvoice(user, send) {
 }
 
 async function cancelFlow(session, user, send) {
-  if (!user || user.role !== "buyer") return send(needBuyer(user));
+  if (!user || user.role !== "buyer") return send(needBuyer(user, langOf(session)));
   const orders = await Order.find({ buyer: user._id, status: "pending" }).sort({ createdAt: -1 }).limit(5);
   if (!orders.length) return send(head("Cancel karne ke liye koi *pending* order nahi hai. Confirm ho chuka order cancel nahi hota, support se baat karo: */support*"));
   session.step = "cancel_pick";
@@ -442,6 +528,7 @@ function parseAgentJson(raw) {
           action,
           params: obj.params && typeof obj.params === "object" ? obj.params : {},
           reply,
+          language: ["en", "roman_urdu", "urdu"].includes(obj.language) ? obj.language : null,
         };
       } catch (e) { /* try next repair */ }
     }
@@ -479,6 +566,7 @@ async function agentContext(session, user) {
       ? `Latest invoice ${inv.invoiceNumber}: Rs ${inv.amount}, ${inv.status}, due ${fmtDate(inv.dueAt)}`
       : "Abhi koi invoice nahi.";
   }
+  const langPref = session.language || "roman_urdu";
   const who = !user
     ? "Visitor (login nahi). Prices aur ordering band hain, register ki taraf bhejo."
     : `${user.businessName || user.name}, role=${user.role}, status=${user.status}` +
@@ -490,17 +578,19 @@ async function agentContext(session, user) {
       ap.name + " (product_index " + session.stepData.productIdx + "). " +
       "Agar user sirf quantity kahe (maslan '10 packs dal do') to add_to_cart isi product ka hoga.";
   }
-  const history = (session.history || []).slice(-12)
+  const history = (session.history || []).slice(-6)
     .map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.text}`).join("\n");
-  return { products, catalogue, cart, ordersText, invoiceText, who, history, stepText };
+  return { products, catalogue, cart, ordersText, invoiceText, who, history, stepText, langPref };
 }
 
 function agentPrompt(ctx) {
   return [
-    "Tum SupplySphere ke AI assistant ho. Wholesale stationery portal, Lahore.",
-    "User Roman Urdu, English ya mix mein kuch bhi likh sakta hai. Matlab samjho, fixed words par mat jao.",
+    "Tum SupplySphere ke AI assistant ho. Wholesale stationery portal, Lahore. Tum ek samajhdar, dostana insaan ki tarah baat karte ho, rote hue jawab nahi dete.",
+    "User Roman Urdu, English, Urdu script ya mix mein kuch bhi likh sakta hai. Matlab samjho, fixed words par mat jao.",
+    "LANGUAGE: user jis language mein likhe, jawab bhi usi mein. English likhe to English, Roman Urdu likhe to Roman Urdu, Urdu script likhe to Urdu script. User language badalne ko kahe (maslan 'menu in english', 'urdu mein batao') to foran usi language mein jawab do. JSON mein language field lazmi do: en, roman_urdu ya urdu.",
     "Tumhe sirf ek JSON object dena hai, aur kuch nahi:",
-    '{"action":"...","params":{...},"reply":"chhota natural jawab Roman Urdu/English mix mein"}',
+    '{"action":"...","language":"en|roman_urdu|urdu","params":{...},"reply":"natural jawab user ki language mein"}',
+    "Reply hamesha natural aur mukhtalif rakho, ek hi jumla bar bar mat dohrao. Buyer ko naam se bulao jab munasib ho. Jawab ke aakhir mein agla munasib qadam pesh karo (catalogue, cart, order track) jo us ki baat se jurta ho. Sirf 'main theek hun' par baat khatam mat karo.",
     "Actions: " + AGENT_ACTIONS.join(", "),
     "Params: product_detail/add_to_cart ke liye product_index (catalogue number) ya product_name, add_to_cart ke liye qty_packs (number). remove_item ke liye item_index (cart number). track/cancel ke liye order_index (recent orders number) agar user ne specific order kaha ho.",
     "Rules:",
@@ -519,7 +609,10 @@ function agentPrompt(ctx) {
     'User: yar 10 packs exercise book ke dal do cart mein -> {"action":"add_to_cart","params":{"product_name":"Exercise Book","qty_packs":10},"reply":"Dal deta hun:"}',
     'User: mera bill kitna hai -> {"action":"invoice","params":{},"reply":"Aap ka latest invoice:"}',
     'User: assalamualaikum -> {"action":"reply","params":{},"reply":"Waalaikum assalam! Main SupplySphere assistant hun, catalogue, order ya cart, jo chahiye bata dein."}',
-    'User: kesy ho -> {"action":"reply","params":{},"reply":"Alhamdulillah, main theek hun! Aap sunayein, catalogue dekhna hai, order karna hai ya apna order track karna hai? */menu* se options bhi mil jayenge."}',
+    'User: kesy ho -> {"action":"reply","language":"roman_urdu","params":{},"reply":"Alhamdulillah, main theek hun! Aap sunayein, catalogue dekhna hai, order karna hai ya apna order track karna hai? */menu* se options bhi mil jayenge."}',
+    'User: how are you boss -> {"action":"reply","language":"en","params":{},"reply":"All good, thank you! How can I help you today — browse the catalogue, place an order, or check on an existing one?"}',
+    'User: Please send menu in english -> {"action":"menu","language":"en","params":{},"reply":"Sure, here is the menu in English:"}',
+    'User: ab urdu mein batao -> {"action":"menu","language":"roman_urdu","params":{},"reply":"Ji bilkul, ab Roman Urdu mein:"}',
     'User: shukriya -> {"action":"reply","params":{},"reply":"Bohat shukriya! Kuch aur chahiye ho to bata dein, main hazir hun."}',
     "Greeting, haal chaal, shukriya ya aam gupshup ho to hamesha action reply rakho aur reply field mein dostana jawab lazmi likho, khaali mat choro.",
     "",
@@ -529,6 +622,7 @@ function agentPrompt(ctx) {
     "Recent orders:\n" + ctx.ordersText,
     ctx.invoiceText,
     "Bulk discount: 50+ packs 5% off, 100+ packs 10% off. Payment: COD, JazzCash, Easypaisa, Bank Transfer. Invoice order confirm par banta hai, 30 din due.",
+    "User ki pasandeeda language abhi: " + ctx.langPref + " (user badalne ko kahe ya dusri language mein likhe to badal do)",
     ctx.stepText,
     ctx.history ? "Pichli baat cheet:\n" + ctx.history : "",
   ].join("\n");
@@ -539,14 +633,14 @@ async function decideAction(session, user, text) {
   const ctx = await agentContext(session, user);
   const system = agentPrompt(ctx);
   let raw = await ollama.generate(system, text,
-    { json: true, numPredict: 300, temperature: 0.2, timeoutMs: 40000 });
+    { json: true, numPredict: 220, temperature: 0.2, timeoutMs: 60000 });
   let decision = parseAgentJson(raw);
   if (!decision || (decision.action === "reply" && !decision.reply)) {
     console.error("Agent decision weak, retrying. Raw:",
       String(raw || "(null)").slice(0, 300));
     raw = await ollama.generate(
       system + "\nPichla jawab ghalat ya khaali tha. Sirf sahi JSON do, reply field mein jawab lazmi likho, koi aur text nahi.",
-      text, { json: true, numPredict: 300, temperature: 0.1, timeoutMs: 40000 });
+      text, { json: true, numPredict: 220, temperature: 0.1, timeoutMs: 60000 });
     const retry = parseAgentJson(raw);
     if (retry && (retry.action !== "reply" || retry.reply)) decision = retry;
     if (!decision || (decision.action === "reply" && !decision.reply)) {
@@ -555,7 +649,7 @@ async function decideAction(session, user, text) {
       // still the model answering, just without the JSON wrapper.
       const plain = await ollama.generate(
         "Tum SupplySphere ke dostana AI assistant ho, wholesale stationery portal Lahore.\n" +
-        "User ki baat ka seedha jawab do, Roman Urdu mein, zyada se zyada 2 line.\n" +
+        "User ki baat ka seedha jawab do, USI language mein jis mein user ne likha (English to English, Roman Urdu to Roman Urdu, Urdu script to Urdu script), zyada se zyada 2 line. Jawab ke aakhir mein madad ki peshkash lazmi karo.\n" +
         "Misalein:\n" +
         "User: kesy ho\nAssistant: Alhamdulillah main theek hun! Aap sunayein, catalogue dekhna hai ya order track karna hai?\n" +
         "User: shukriya\nAssistant: Bohat shukriya! Kuch aur chahiye ho to bata dein, main hazir hun.\n" +
@@ -593,18 +687,32 @@ function resolveProductIndex(session, products, params) {
 }
 
 async function executeAction(session, user, decision, send) {
+  if (decision.language) session.language = decision.language;
   const products = decision._products ||
     await Product.find({ isActive: true }).sort({ createdAt: 1 });
   session.lastCatalogue = products.map((p) => p._id);
   const params = decision.params || {};
   const say = async () => { if (decision.reply) await send(decision.reply); };
   switch (decision.action) {
-    case "reply":
-      return send(decision.reply || "Ji, bataein kya chahiye? */menu* se options dekhein.");
+    case "reply": {
+      let text = decision.reply || L(langOf(session),
+        "Sure — what would you like? Browse the catalogue, place an order, or track one?",
+        "Ji, bataein kya chahiye? Catalogue, order ya tracking?");
+      // Never end a chat with a bare one-liner: offer the next step.
+      if (text.length < 70 && !/catalogue|menu|order|cart/i.test(text)) {
+        const offers = [
+          L(langOf(session), " Want me to show the catalogue, or check your latest order?", " Catalogue dikhaun ya aap ka latest order check karun?", " کیٹلاگ دکھاؤں یا آپ کا تازہ آرڈر چیک کروں؟"),
+          L(langOf(session), " I can show products with prices, help you order, or track a delivery — just say the word.", " Products prices ke sath dikha sakta hun, order mein madad kar sakta hun, ya delivery track kar sakta hun — bas keh dein."),
+          L(langOf(session), " Anything you need from the catalogue today?", " Aaj catalogue se kuch chahiye ho to bata dein."),
+        ];
+        text += offers[(session.history || []).length % offers.length];
+      }
+      return send(text);
+    }
     case "menu":
       session.step = "menu"; await save(session);
       if (user && user.role !== "buyer") return supplierAdminSummary(user, send);
-      return send(menuText(user));
+      return send(menuText(user, langOf(session), session));
     case "show_catalogue":
       return catalogue(session, user, send);
     case "product_detail": {
@@ -643,7 +751,7 @@ async function executeAction(session, user, decision, send) {
     case "checkout":
       return startCheckout(session, user, send);
     case "my_orders":
-      return myOrders(user, send);
+      return myOrders(user, send, langOf(session));
     case "track": {
       const oi = parseInt(params.order_index, 10);
       if (oi >= 1 && user && user.role === "buyer") {
@@ -654,15 +762,21 @@ async function executeAction(session, user, decision, send) {
       return trackOrder(session, user, "", send);
     }
     case "invoice":
-      return latestInvoice(user, send);
+      return latestInvoice(user, send, langOf(session));
     case "cancel":
       return cancelFlow(session, user, send);
     case "offers":
-      return send(head("🎉 *Bulk Discount Offers*\n\n• 50+ packs par *5% OFF*\n• 100+ packs par *10% OFF*\n\nDiscount total packs par lagta hai, saari products mila kar, cart mein khud lag jata hai."));
+      return send(head(L(langOf(session),
+        "🎉 *Bulk Discount Offers*\n\n• 50+ packs: *5% OFF*\n• 100+ packs: *10% OFF*\n\nDiscount applies to total packs across all products and is added automatically in your cart.",
+        "🎉 *Bulk Discount Offers*\n\n• 50+ packs par *5% OFF*\n• 100+ packs par *10% OFF*\n\nDiscount total packs par lagta hai, saari products mila kar, cart mein khud lag jata hai.")));
     case "payment":
-      return send(head("💳 *Payment Methods*\n\n• Cash on Delivery (COD)\n• JazzCash\n• Easypaisa\n• Bank Transfer\n\nInvoice order confirm hone par banta hai, 30 din ki due date ke sath. */invoice* se latest invoice dekho."));
+      return send(head(L(langOf(session),
+        "💳 *Payment Methods*\n\n• Cash on Delivery (COD)\n• JazzCash\n• Easypaisa\n• Bank Transfer\n\nThe invoice is created when your order is confirmed, with a 30-day due date. Say */invoice* to see the latest one.",
+        "💳 *Payment Methods*\n\n• Cash on Delivery (COD)\n• JazzCash\n• Easypaisa\n• Bank Transfer\n\nInvoice order confirm hone par banta hai, 30 din ki due date ke sath. */invoice* se latest invoice dekho.")));
     case "support":
-      return send(head(`🙋 *Support*\n\nInsaan se baat karne ke liye website par chat kholo: ${SITE}\nYa yahin apna sawal likh do, team jawab degi.\nMon–Sat, 9 AM – 6 PM • Lahore`));
+      return send(head(L(langOf(session),
+        `🙋 *Support*\n\nTo talk to a human, open the chat on our website: ${SITE}\nOr just write your question here and the team will reply.\nMon–Sat, 9 AM – 6 PM • Lahore`,
+        `🙋 *Support*\n\nInsaan se baat karne ke liye website par chat kholo: ${SITE}\nYa yahin apna sawal likh do, team jawab degi.\nMon–Sat, 9 AM – 6 PM • Lahore`)));
     default:
       await say();
       return send("*/menu* likho saare options ke liye.");
@@ -672,6 +786,7 @@ async function executeAction(session, user, decision, send) {
 // One natural-language turn through the model. `send` collects or
 // delivers replies; returns the model's decision (for logging/tests).
 async function handleAgentMessage(session, user, text, send, opts) {
+  session.language = detectLanguage(text, session.language);
   const replies = [];
   const collect = async (t) => { replies.push(String(t)); await send(t); };
   if (await handleGuidedStep(session, user, text, collect)) {
@@ -687,21 +802,24 @@ async function handleAgentMessage(session, user, text, send, opts) {
   let interim = null;
   if (opts && opts.interim) {
     interim = setTimeout(() => {
-      send("Ek minute, check kar raha hun… ⏳").catch(() => {});
+      send(L(langOf(session), "One moment, checking for you… ⏳", "Ek minute, check kar raha hun… ⏳", "ایک منٹ، چیک کر رہا ہوں… ⏳")).catch(() => {});
     }, 8000);
   }
   try {
     decision = await Promise.race([
       decideAction(session, user, text),
-      new Promise((r) => setTimeout(() => r(null), 90000)),
+      new Promise((r) => setTimeout(() => r(null), 150000)),
     ]);
   } catch (e) {
+    console.error("Agent error:", e.message);
     decision = null;
   } finally {
     if (interim) clearTimeout(interim);
   }
   if (!decision) {
-    await collect("Ji, main hazir hun! 🙏 Thora sa masla ho gaya, dobara likh dein ya */menu* se option chun lein, */cmd* par saari commands hain.");
+    await collect(L(langOf(session),
+      "I am here! 🙏 Something hiccuped — please write that again, or pick an option from */menu* (*/cmd* lists all commands).",
+      "Ji, main hazir hun! 🙏 Thora sa masla ho gaya, dobara likh dein ya */menu* se option chun lein, */cmd* par saari commands hain."));
   } else {
     await executeAction(session, user, decision, collect);
   }
@@ -824,6 +942,7 @@ async function handleMessage(rawPhone, rawText, send) {
 
   const user = await findUserByPhone(phone);
   const session = await getSession(phone, user);
+  session.language = detectLanguage(text, session.language);
   const lower = text.toLowerCase().replace(/\s+/g, " ");
   const cmd = lower.startsWith("/") ? lower.slice(1) : lower;
   const [word, ...rest] = cmd.split(" ");
@@ -855,9 +974,9 @@ async function handleMessage(rawPhone, rawText, send) {
     case "hi": case "hello": case "salam": case "assalam": case "start": case "menu":
       session.step = "menu"; await save(session);
       if (user && user.role !== "buyer") return supplierAdminSummary(user, send);
-      return send(menuText(user));
+      return send(menuText(user, langOf(session), session));
     case "cmd": case "help": case "commands": case "command":
-      return send(CMD_TEXT);
+      return send(cmdText(langOf(session)));
     case "catalogue": case "catalog": case "products": case "items":
       return catalogue(session, user, send);
     case "cart": case "basket":
@@ -879,11 +998,11 @@ async function handleMessage(rawPhone, rawText, send) {
     case "checkout": case "order": case "book":
       return startCheckout(session, user, send);
     case "orders": case "myorders":
-      return myOrders(user, send);
+      return myOrders(user, send, langOf(session));
     case "track": case "tracking": case "status":
       return trackOrder(session, user, arg, send);
     case "invoice": case "invoices": case "bill":
-      return latestInvoice(user, send);
+      return latestInvoice(user, send, langOf(session));
     case "cancel":
       return cancelFlow(session, user, send);
     case "offers": case "offer": case "discount":
@@ -891,7 +1010,9 @@ async function handleMessage(rawPhone, rawText, send) {
     case "payment": case "payments": case "pay":
       return send(head("💳 *Payment Methods*\n\n• Cash on Delivery (COD)\n• JazzCash\n• Easypaisa\n• Bank Transfer\n• PayFast (website par online)\n\nInvoice order confirm hone par banta hai, 30 din ki due date ke sath.\n*/invoice* se latest invoice dekho."));
     case "support": case "human": case "agent":
-      return send(head(`🙋 *Support*\n\nInsaan se baat karne ke liye website par chat kholo: ${SITE}\nYa yahin apna sawal likh do, team jawab degi.\nMon–Sat, 9 AM – 6 PM • Lahore`));
+      return send(head(L(langOf(session),
+        `🙋 *Support*\n\nTo talk to a human, open the chat on our website: ${SITE}\nOr just write your question here and the team will reply.\nMon–Sat, 9 AM – 6 PM • Lahore`,
+        `🙋 *Support*\n\nInsaan se baat karne ke liye website par chat kholo: ${SITE}\nYa yahin apna sawal likh do, team jawab degi.\nMon–Sat, 9 AM – 6 PM • Lahore`)));
   }
 
   // Bare number: menu choice, or product detail right after catalogue.
@@ -907,4 +1028,4 @@ async function handleMessage(rawPhone, rawText, send) {
   await handleAgentMessage(session, user, text, send, { interim: true });
 }
 
-module.exports = { handleMessage, handleAgentMessage, handleGuidedStep, decideAction, executeAction, CMD_TEXT, normalizePhone, menuText };
+module.exports = { handleMessage, handleAgentMessage, handleGuidedStep, decideAction, executeAction, CMD_TEXT, normalizePhone, menuText, cmdText, detectLanguage };

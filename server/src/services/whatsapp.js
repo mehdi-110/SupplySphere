@@ -87,6 +87,101 @@ function orderMessage(order, event) {
 // first login (qrcode-terminal); the session is then saved to
 // WHATSAPP_SESSION_PATH (default ./.wwebjs_auth) so the QR scan is
 // only needed once. Safe to call repeatedly: it starts at most once.
+
+// ---- LID identity resolution ----
+// Newer WhatsApp delivers direct chats from a privacy id (@lid).
+// Live resolution is intermittent, so once a LID maps to a real
+// phone we persist it in Mongo and check the mapping first.
+function validPhone(digits) {
+  const d = String(digits || "").replace(/\D/g, "");
+  // Real numbers: 10-13 digits. LIDs are 14+ digits starting 27...
+  if (d.length < 10 || d.length > 13) return null;
+  if (d.startsWith("92") || d.startsWith("03") || d.startsWith("3")) return d;
+  return d.length >= 11 ? d : null;
+}
+function phoneFromId(id) {
+  if (!id) return null;
+  if (typeof id === "string") return validPhone(id.replace(/@.*$/, ""));
+  return validPhone(id.user || String(id._serialized || "").replace(/@.*$/, ""));
+}
+async function learnIdentity(lid, phone, source) {
+  try {
+    const WhatsAppIdentity = require("../models/WhatsAppIdentity");
+    await WhatsAppIdentity.findOneAndUpdate(
+      { lid }, { lid, phone, source, lastSeenAt: new Date() },
+      { upsert: true });
+    console.log("WhatsApp identity learned via", source, ":",
+      lid.slice(0, 4) + "***" + lid.slice(-2), "->",
+      phone.slice(0, 4) + "***" + phone.slice(-2));
+  } catch (e) { console.error("Identity save failed:", e.message); }
+}
+async function resolveLid(client, msg, from) {
+  const lid = from.replace(/@lid$/, "");
+  // 1. Persisted mapping first — known buyer is never a stranger.
+  try {
+    const WhatsAppIdentity = require("../models/WhatsAppIdentity");
+    const known = await WhatsAppIdentity.findOne({ lid });
+    if (known && known.phone) {
+      known.lastSeenAt = new Date(); known.save().catch(() => {});
+      console.log("WhatsApp identity from mapping:",
+        lid.slice(0, 4) + "***" + lid.slice(-2));
+      return known.phone;
+    }
+  } catch (e) { /* fall through to live resolution */ }
+  const attempts = [
+    ["getContactLidAndPhone", async () => {
+      if (typeof client.getContactLidAndPhone !== "function") return null;
+      const pairs = await client.getContactLidAndPhone([from]);
+      const pair = pairs && pairs[0];
+      if (!pair) return null;
+      return phoneFromId(pair.pn) || validPhone(pair.phone || pair.phoneNumber) ||
+        phoneFromId(pair.phoneId) || null;
+    }],
+    ["msg.getContact", async () => {
+      const c = await msg.getContact();
+      if (!c) return null;
+      return validPhone(c.number) || phoneFromId(c.id) || null;
+    }],
+    ["client.getContactById", async () => {
+      const c = await client.getContactById(from);
+      if (!c) return null;
+      return validPhone(c.number) || phoneFromId(c.id) || null;
+    }],
+    ["msg.getChat", async () => {
+      const chat = await msg.getChat();
+      if (!chat) return null;
+      return phoneFromId(chat.id) || validPhone(chat.name) || null;
+    }],
+  ];
+  for (const [name, fn] of attempts) {
+    try {
+      const phone = await fn();
+      if (phone && phone !== lid) {
+        await learnIdentity(lid, phone, name);
+        return phone;
+      }
+    } catch (e) {
+      console.error("LID resolve via", name, "failed:", e.message);
+    }
+  }
+  console.log("LID unresolved:", lid.slice(0, 4) + "***" + lid.slice(-2));
+  return lid;
+}
+// After sending to a real phone, learn its LID if WhatsApp has one,
+// so future inbound privacy-id messages resolve instantly.
+async function learnFromOutbound(client, digits) {
+  try {
+    if (typeof client.getContactLidAndPhone !== "function") return;
+    const pairs = await client.getContactLidAndPhone([digits + "@c.us"]);
+    const pair = pairs && pairs[0];
+    const lidRaw = pair && (pair.lid || pair.lidId);
+    const lid = lidRaw
+      ? String(typeof lidRaw === "string" ? lidRaw : (lidRaw.user || lidRaw._serialized || "")).replace(/@.*$/, "")
+      : null;
+    if (lid && lid.length > 13) await learnIdentity(lid, digits, "outbound");
+  } catch (e) { /* best effort */ }
+}
+
 async function init() {
   if (!isEnabled() || client || starting) {
     return getStatus();
@@ -150,12 +245,7 @@ async function init() {
         if (!from.endsWith("@c.us") && !from.endsWith("@lid")) return;
         if (msg.type && msg.type !== "chat") return;
         let phone = from.replace(/@(c\.us|lid)$/, "");
-        if (from.endsWith("@lid")) {
-          try {
-            const contact = await msg.getContact();
-            if (contact && contact.number) phone = String(contact.number);
-          } catch (e) { /* fall back to lid id */ }
-        }
+        if (from.endsWith("@lid")) phone = await resolveLid(client, msg, from);
         console.log("WhatsApp inbound from", phone.slice(0, 4) + "***" + phone.slice(-2), ":", String(msg.body || "").slice(0, 40));
         const send = async (text) => { await client.sendMessage(from, text); };
         await require("./whatsappBot").handleMessage(phone, msg.body, send);
@@ -206,6 +296,7 @@ async function sendMessage(phone, text) {
   }
   try {
     await client.sendMessage(`${digits}@c.us`, text.trim());
+    learnFromOutbound(client, digits).catch(() => {});
     console.log("WhatsApp message sent to", digits.slice(0, 4) + "***" + digits.slice(-2));
     return { sent: true };
   } catch (err) {
