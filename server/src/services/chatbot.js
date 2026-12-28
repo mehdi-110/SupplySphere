@@ -51,12 +51,25 @@ function matchIntent(message) {
     return "order-count";
   }
   if (
-    text.includes("order") &&
+    (text.includes("order") || text.includes("parcel") || text.includes("delivery")) &&
     (text.includes("status") ||
       text.includes("where") ||
+      text.includes("kahan") ||
+      text.includes("kaha") ||
+      text.includes("kab") ||
       text.includes("track") ||
       text.includes("arrive") ||
+      text.includes("pohanch") ||
+      text.includes("pohnch") ||
+      text.includes("aya") ||
       text.includes("delivered"))
+  ) {
+    return "order-status";
+  }
+  if (
+    text.includes("mera order") ||
+    text.includes("mere order") ||
+    text.includes("my order")
   ) {
     return "order-status";
   }
@@ -67,14 +80,24 @@ function matchIntent(message) {
     text.includes("price") ||
     text.includes("cost") ||
     text.includes("how much") ||
+    text.includes("kitne") ||
+    text.includes("kitna") ||
+    text.includes("rate") ||
     text.includes("per pack")
   ) {
     return "price";
   }
-  if (text.includes("moq") || text.includes("minimum order")) {
+  if (text.includes("moq") || text.includes("minimum order") || text.includes("kam se kam")) {
     return "moq";
   }
-  if (text.includes("stock") || text.includes("available") || text.includes("in stock")) {
+  if (
+    text.includes("stock") ||
+    text.includes("available") ||
+    text.includes("in stock") ||
+    text.includes("milega") ||
+    text.includes("mil jayega") ||
+    text.includes("hai kya")
+  ) {
     return "stock";
   }
   if (
@@ -147,15 +170,52 @@ function matchIntent(message) {
   return null;
 }
 
-// Find a product mentioned by name (case-insensitive substring match).
+// Find a product mentioned by name. Token/fuzzy match, so partial
+// names work: "watercolour paint set" matches "Watercolour Paint
+// Set 12", "copy" matches exercise books, "watercolor" works too.
+const PRODUCT_SYNONYMS = {
+  watercolor: "watercolour", colour: "watercolour", color: "watercolour",
+  rang: "watercolour", copy: "exercise", copies: "exercise",
+  kitab: "textbook", book: "textbook",
+};
+const PRODUCT_STOP = new Set([
+  "available", "hai", "hain", "kya", "price", "rate", "kitne", "kitna",
+  "ka", "ki", "ke", "stock", "moq", "pack", "packs", "set", "the", "a",
+  "please", "chahiye", "milega", "batao", "bata", "do", "is", "in",
+]);
+function productTokens(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => PRODUCT_SYNONYMS[t] || t);
+}
+function scoreProduct(text, product) {
+  const query = productTokens(text).filter((t) => !PRODUCT_STOP.has(t));
+  if (!query.length) return 0;
+  const nameTokens = productTokens(product.name);
+  let score = 0;
+  for (const t of query) {
+    if (nameTokens.includes(t)) score += 2;
+    else if (nameTokens.some((n) => n.startsWith(t) || t.startsWith(n))) score += 1;
+  }
+  // Require at least half the meaningful query tokens to match.
+  return score >= Math.max(2, query.length) ? score : 0;
+}
 async function findProduct(text) {
   const products = await Product.find({ isActive: true }).select(
     "name category packSize pricePerPack stock moq"
   );
   const lower = text.toLowerCase();
-  return (
-    products.find((p) => lower.includes(p.name.toLowerCase())) || null
-  );
+  const exact = products.find((p) => lower.includes(p.name.toLowerCase()));
+  if (exact) return exact;
+  let best = null, bestScore = 0;
+  for (const p of products) {
+    const s = scoreProduct(text, p);
+    if (s > bestScore) { best = p; bestScore = s; }
+  }
+  return best;
 }
 
 // Rule-based answer. Returns { reply, handover } or null when no rule
@@ -520,4 +580,4 @@ async function answer(message, user) {
   }
 }
 
-module.exports = { answer, matchIntent };
+module.exports = { answer, matchIntent, findProduct, scoreProduct };

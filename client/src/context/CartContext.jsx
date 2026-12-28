@@ -122,6 +122,13 @@ export function CartProvider({ children }) {
     setItems([]);
   }
 
+  // AI chat agent returns the authoritative cart after acting
+  // (add/remove/clear/checkout); apply it so UI + badge update.
+  function replaceCart(lines) {
+    if (!canUseCart || !Array.isArray(lines)) return;
+    setItems(sanitizeCart(lines));
+  }
+
   const totals = useMemo(() => {
     const totalPacks = items.reduce(
       (sum, line) => sum + (Number(line && line.qtyPacks) || 0),
@@ -145,6 +152,7 @@ export function CartProvider({ children }) {
     updateQty,
     removeFromCart,
     clearCart,
+    replaceCart,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

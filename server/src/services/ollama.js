@@ -58,10 +58,11 @@ async function isAvailable() {
 // the facts it may use; `prompt` is the user message. Returns the
 // reply text, or null when Ollama is unreachable, times out, or
 // returns an unusable response. Callers must have a fallback.
-async function generate(system, prompt) {
+async function generate(system, prompt, opts) {
   if (!system || !prompt) {
     return null;
   }
+  const o = opts || {};
   try {
     const res = await fetchWithTimeout(`${OLLAMA_URL}/api/chat`, {
       method: "POST",
@@ -70,7 +71,11 @@ async function generate(system, prompt) {
         model: OLLAMA_MODEL,
         stream: false,
         keep_alive: -1,
-        options: { num_predict: 160, temperature: 0.2 },
+        ...(o.json ? { format: "json" } : {}),
+        options: {
+          num_predict: o.numPredict || 160,
+          temperature: o.temperature != null ? o.temperature : 0.2,
+        },
         messages: [
           { role: "system", content: system },
           { role: "user", content: prompt },

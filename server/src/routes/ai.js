@@ -29,6 +29,8 @@ const {
   requireApprovedSupplier,
 } = require("../middleware/auth");
 const chatbot = require("../services/chatbot");
+const whatsappBot = require("../services/whatsappBot");
+const Product = require("../models/Product");
 const { recommendForBuyer } = require("../services/recommendations");
 const { suggestReorders } = require("../services/autoReorder");
 const { markOverdue, findReminders } = require("../services/invoiceAutomation");
@@ -110,8 +112,58 @@ router.post("/chat", optionalAuthenticate, async (req, res) => {
   if (message.length > 1000) {
     return res.status(400).json({ error: "Message is too long (max 1000 characters)" });
   }
-  const result = await chatbot.answer(message.trim(), req.user || null);
-  return res.json(result);
+  // Same LLM agent as WhatsApp: model understands any wording and
+  // picks an action, backend validates/executes against the DB.
+  // Web cart lives in the browser (per-user localStorage), so the
+  // frontend sends it and applies the returned cart.
+  const body = req.body || {};
+  const rawCart = Array.isArray(body.cart) ? body.cart.slice(0, 30) : [];
+  const items = rawCart
+    .filter((l) => l && /^[a-f0-9]{24}$/i.test(String(l.productId || l.product || "")))
+    .map((l) => ({
+      product: String(l.productId || l.product),
+      qtyPacks: Math.max(1, Math.min(10000, parseInt(l.qtyPacks, 10) || 1)),
+    }));
+  const state = body.state && typeof body.state === "object" ? body.state : {};
+  const session = {
+    items,
+    step: typeof state.step === "string" ? state.step : "menu",
+    stepData: state.stepData && typeof state.stepData === "object" ? state.stepData : {},
+    lastCatalogue: Array.isArray(state.lastCatalogue) ? state.lastCatalogue : [],
+    history: Array.isArray(body.history)
+      ? body.history.slice(-12).filter((h) => h && h.text)
+          .map((h) => ({ role: h.role === "user" ? "user" : "assistant", text: String(h.text).slice(0, 300) }))
+      : [],
+  };
+  const replies = [];
+  let decision = null;
+  try {
+    decision = await whatsappBot.handleAgentMessage(
+      session, req.user || null, message.trim(),
+      async (t) => { replies.push(String(t)); }
+    );
+  } catch (err) {
+    const fallback = await chatbot.answer(message.trim(), req.user || null);
+    return res.json({ ...fallback, cart: null, state: null });
+  }
+  const cart = [];
+  for (const it of session.items) {
+    const product = await Product.findById(it.product);
+    if (product) cart.push({ product, qtyPacks: it.qtyPacks });
+  }
+  return res.json({
+    reply: replies.join("\n\n"),
+    source: "agent",
+    action: decision ? decision.action : null,
+    handover: Boolean(decision && decision.action === "support"),
+    cart,
+    state: {
+      step: session.step,
+      stepData: session.stepData,
+      lastCatalogue: session.lastCatalogue.map(String),
+    },
+    history: session.history,
+  });
 });
 
 router.get(

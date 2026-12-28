@@ -2900,3 +2900,11 @@ img {
 .invoice-thanks{color:#52627d;margin-top:1.5rem}
 .invoice-actions{display:flex;gap:.8rem;margin-top:1rem;flex-wrap:wrap}
 @media print{body *{visibility:hidden}#invoice-paper,#invoice-paper *{visibility:visible}#invoice-paper{position:absolute;inset:0;box-shadow:none;border:none;margin:0;max-width:none}.invoice-actions{display:none}}
+
+.chat-quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--line);
+}

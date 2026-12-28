@@ -80,7 +80,7 @@ async function getSession(phone, user) {
   s.lastMessageAt = new Date();
   return s;
 }
-async function save(s) { s.markModified("stepData"); await s.save(); }
+async function save(s) { if (s && typeof s.save === "function") { s.markModified("stepData"); await s.save(); } }
 
 function menuText(user) {
   const name = user ? (user.businessName || user.name) : null;
@@ -339,6 +339,414 @@ async function supplierAdminSummary(user, send) {
   return send(head(`🛠️ *Admin Summary*\n\nTotal orders: *${orders}*\nBuyers: *${buyers}* (pending approval: *${pendingBuyers}*)\n\nPanel: ${SITE}/admin`));
 }
 
+// ---- Free-text understanding (Roman Urdu + English) ----
+// Runs BEFORE the AI fallback: order/invoice/cart phrases and
+// product-name searches are answered from the database, never by
+// the model. Returns true when handled.
+async function productSearch(session, user, lower, send) {
+  const { scoreProduct } = require("./chatbot");
+  const products = await Product.find({ isActive: true }).sort({ createdAt: 1 });
+  const scored = products
+    .map((p, i) => ({ p, idx: i + 1, score: scoreProduct(lower, p) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (!scored.length) return false;
+  session.lastCatalogue = products.map((p) => p._id);
+  const top = scored[0];
+  const close = scored.filter((x) => x.score >= top.score - 1);
+  if (close.length > 1) {
+    session.step = "catalogue";
+    await save(session);
+    const lines = [head("📦 *Ye products mile:*"), ""];
+    close.slice(0, 4).forEach((x) => {
+      lines.push(`*${x.idx}.* ${x.p.name} — Stock: ${x.p.stock} packs • MOQ: ${x.p.moq}` +
+        (isApprovedBuyer(user) ? ` • *${rs(x.p.pricePerPack)}/pack*` : ""));
+    });
+    lines.push("", "Detail ke liye product ka number bhejo.");
+    await send(lines.join("\n"));
+    return true;
+  }
+  const p = top.p;
+  const lines = [head(`📦 *${p.name}*`), ""];
+  lines.push(p.stock > 0
+    ? `✅ Han, available hai — *${p.stock} packs* stock mein hain.`
+    : "❌ Abhi stock mein nahi hai.");
+  lines.push(`Pack size: ${p.packSize} units`, `MOQ: ${p.moq} packs`);
+  if (isApprovedBuyer(user)) {
+    lines.push(`*Price: ${rs(p.pricePerPack)} per pack*`, "",
+      `Cart mein dalo: */add ${top.idx} x <packs>*`,
+      "Ya sirf packs ki tadaad likho, maslan *10*");
+    session.step = "await_qty"; session.stepData = { productIdx: top.idx };
+  } else {
+    lines.push("", "🔒 Price approved buyers ke liye hai.", `Register: ${SITE}/register`);
+    session.step = "catalogue";
+  }
+  await save(session);
+  await send(lines.join("\n"));
+  return true;
+}
+
+// ---- LLM agent (shared by WhatsApp + website chat) ----
+// The local Ollama model understands ANY wording (Roman Urdu,
+// English, mix) and decides ONE action as JSON. The backend then
+// validates and executes it against the database — prices, stock,
+// MOQ and order data always come from MongoDB, never from the
+// model. Final order placement still needs explicit user YES in
+// the checkout_confirm step.
+const AGENT_ACTIONS = [
+  "reply", "show_catalogue", "product_detail", "add_to_cart",
+  "view_cart", "remove_item", "clear_cart", "checkout", "my_orders",
+  "track", "invoice", "cancel", "offers", "payment", "support", "menu",
+];
+
+function parseAgentJson(raw) {
+  if (!raw) return null;
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const obj = JSON.parse(raw.slice(start, end + 1));
+    if (!obj || !AGENT_ACTIONS.includes(obj.action)) return null;
+    obj.params = obj.params && typeof obj.params === "object" ? obj.params : {};
+    obj.reply = typeof obj.reply === "string" ? obj.reply.slice(0, 500) : "";
+    return obj;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function agentContext(session, user) {
+  const products = await Product.find({ isActive: true }).sort({ createdAt: 1 });
+  session.lastCatalogue = products.map((p) => p._id);
+  const approved = isApprovedBuyer(user);
+  const catalogue = products.map((p, i) =>
+    `${i + 1}. ${p.name} | pack ${p.packSize} units | MOQ ${p.moq} | stock ${p.stock} packs` +
+    (approved ? ` | Rs ${p.pricePerPack}/pack` : " | price hidden")
+  ).join("\n");
+  const c = await cartLines(session);
+  const cart = c.items.length
+    ? c.items.map((it, i) => `${i + 1}. ${it.p.name} x ${it.qty} packs`).join("\n") +
+      `\nCart total: Rs ${c.total} (${c.totalPacks} packs)`
+    : "Cart khaali hai.";
+  let ordersText = "Login nahi hai, orders nahi dikh sakte.";
+  let invoiceText = "";
+  if (user && user.role === "buyer") {
+    const orders = await Order.find({ buyer: user._id }).sort({ createdAt: -1 }).limit(3);
+    ordersText = orders.length
+      ? orders.map((o, i) => `${i + 1}. ${fmtDate(o.createdAt)} status=${o.status} total=Rs ${o.total} id=${o._id}`).join("\n")
+      : "Abhi koi order nahi.";
+    const inv = await Invoice.findOne({ buyer: user._id }).sort({ createdAt: -1 });
+    invoiceText = inv
+      ? `Latest invoice ${inv.invoiceNumber}: Rs ${inv.amount}, ${inv.status}, due ${fmtDate(inv.dueAt)}`
+      : "Abhi koi invoice nahi.";
+  }
+  const who = !user
+    ? "Visitor (login nahi). Prices aur ordering band hain, register ki taraf bhejo."
+    : `${user.businessName || user.name}, role=${user.role}, status=${user.status}` +
+      (approved ? " (approved buyer, prices dikh sakti hain)" : " (prices band hain)");
+  let stepText = "Current step: " + (session.step || "menu");
+  if (session.step === "await_qty" && session.stepData && session.stepData.productIdx) {
+    const ap = products[session.stepData.productIdx - 1];
+    if (ap) stepText += ". Abhi user ko isi product ki quantity batani thi: " +
+      ap.name + " (product_index " + session.stepData.productIdx + "). " +
+      "Agar user sirf quantity kahe (maslan '10 packs dal do') to add_to_cart isi product ka hoga.";
+  }
+  const history = (session.history || []).slice(-12)
+    .map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.text}`).join("\n");
+  return { products, catalogue, cart, ordersText, invoiceText, who, history, stepText };
+}
+
+function agentPrompt(ctx) {
+  return [
+    "Tum SupplySphere ke AI assistant ho. Wholesale stationery portal, Lahore.",
+    "User Roman Urdu, English ya mix mein kuch bhi likh sakta hai. Matlab samjho, fixed words par mat jao.",
+    "Tumhe sirf ek JSON object dena hai, aur kuch nahi:",
+    '{"action":"...","params":{...},"reply":"chhota natural jawab Roman Urdu/English mix mein"}',
+    "Actions: " + AGENT_ACTIONS.join(", "),
+    "Params: product_detail/add_to_cart ke liye product_index (catalogue number) ya product_name, add_to_cart ke liye qty_packs (number). remove_item ke liye item_index (cart number). track/cancel ke liye order_index (recent orders number) agar user ne specific order kaha ho.",
+    "Rules:",
+    "- Prices/stock sirf neeche diye catalogue se. Khud se kuch invent mat karo.",
+    "- User product ka naam le, available/price/stock pooche, ya sirf naam likhe to product_detail.",
+    "- Cart mein dalne ko kahe to add_to_cart sahi product_index aur qty_packs ke sath. Qty na di ho to product_detail.",
+    "- Order ki halat/kahan/kab pooche to track. Orders ki list maange to my_orders.",
+    "- Bill/invoice/payment kitna dena pooche to invoice. Payment methods pooche to payment.",
+    "- Order book/checkout kahe to checkout (final confirm backend lega).",
+    "- Aam sawal/gupshup ho to reply action, jawab reply field mein.",
+    "- Follow-up samjho: pichli baat cheet neeche hai, 'us ke 10 packs dal do' matlab pichla product.",
+    "",
+    "Examples:",
+    'User: kahan h mera order -> {"action":"track","params":{},"reply":"Aap ke orders ka status ye hai:"}',
+    'User: watercolour paint set available hai? -> {"action":"product_detail","params":{"product_name":"Watercolour Paint Set 12"},"reply":"Check kar ke batata hun:"}',
+    'User: yar 10 packs exercise book ke dal do cart mein -> {"action":"add_to_cart","params":{"product_name":"Exercise Book","qty_packs":10},"reply":"Dal deta hun:"}',
+    'User: mera bill kitna hai -> {"action":"invoice","params":{},"reply":"Aap ka latest invoice:"}',
+    'User: assalamualaikum -> {"action":"reply","params":{},"reply":"Waalaikum assalam! Main SupplySphere assistant hun, catalogue, order ya cart, jo chahiye bata dein."}',
+    "",
+    "User: " + ctx.who,
+    "Catalogue:\n" + ctx.catalogue,
+    "Cart:\n" + ctx.cart,
+    "Recent orders:\n" + ctx.ordersText,
+    ctx.invoiceText,
+    "Bulk discount: 50+ packs 5% off, 100+ packs 10% off. Payment: COD, JazzCash, Easypaisa, Bank Transfer. Invoice order confirm par banta hai, 30 din due.",
+    ctx.stepText,
+    ctx.history ? "Pichli baat cheet:\n" + ctx.history : "",
+  ].join("\n");
+}
+
+async function decideAction(session, user, text) {
+  const ollama = require("./ollama");
+  const ctx = await agentContext(session, user);
+  const system = agentPrompt(ctx);
+  let raw = await ollama.generate(system, text, { json: true, numPredict: 220, temperature: 0.2 });
+  let decision = parseAgentJson(raw);
+  if (!decision) {
+    raw = await ollama.generate(
+      system + "\nPichla jawab ghalat tha. Sirf sahi JSON do, koi aur text nahi.",
+      text, { json: true, numPredict: 220, temperature: 0.1 });
+    decision = parseAgentJson(raw);
+  }
+  if (decision) decision._products = ctx.products;
+  return decision;
+}
+
+function resolveProductIndex(session, products, params) {
+  const { scoreProduct } = require("./chatbot");
+  let idx = parseInt(params.product_index, 10);
+  const name = params.product_name || params.product || "";
+  if (name) {
+    let best = null, bestScore = 0;
+    products.forEach((p, i) => {
+      const s = scoreProduct(String(name), p);
+      if (s > bestScore) { bestScore = s; best = i + 1; }
+    });
+    if (best && bestScore > 0) {
+      // Trust the name when the index points elsewhere.
+      if (!idx || idx < 1 || idx > products.length ||
+          scoreProduct(String(name), products[idx - 1]) < bestScore) idx = best;
+    }
+  }
+  return idx >= 1 && idx <= products.length ? idx : null;
+}
+
+async function executeAction(session, user, decision, send) {
+  const products = decision._products ||
+    await Product.find({ isActive: true }).sort({ createdAt: 1 });
+  session.lastCatalogue = products.map((p) => p._id);
+  const params = decision.params || {};
+  const say = async () => { if (decision.reply) await send(decision.reply); };
+  switch (decision.action) {
+    case "reply":
+      return send(decision.reply || "Ji, bataein kya chahiye? */menu* se options dekhein.");
+    case "menu":
+      session.step = "menu"; await save(session);
+      if (user && user.role !== "buyer") return supplierAdminSummary(user, send);
+      return send(menuText(user));
+    case "show_catalogue":
+      return catalogue(session, user, send);
+    case "product_detail": {
+      const idx = resolveProductIndex(session, products, params);
+      if (!idx) return catalogue(session, user, send);
+      return productSearch(session, user, products[idx - 1].name.toLowerCase(), send);
+    }
+    case "add_to_cart": {
+      const idx = resolveProductIndex(session, products, params);
+      const qty = parseInt(params.qty_packs || params.qty || params.quantity, 10);
+      if (!idx) return catalogue(session, user, send);
+      if (!qty || qty < 1) return productSearch(session, user, products[idx - 1].name.toLowerCase(), send);
+      return addToCart(session, user, idx, qty, send);
+    }
+    case "view_cart":
+      return showCart(session, user, send);
+    case "remove_item": {
+      let idx = parseInt(params.item_index, 10);
+      if ((!idx || !session.items[idx - 1]) && params.product_name) {
+        const { scoreProduct } = require("./chatbot");
+        let bestScore = 0;
+        for (let i = 0; i < session.items.length; i++) {
+          const p = await Product.findById(session.items[i].product);
+          const s = p ? scoreProduct(String(params.product_name), p) : 0;
+          if (s > bestScore) { bestScore = s; idx = i + 1; }
+        }
+      }
+      if (!idx || !session.items[idx - 1])
+        return send("Cart mein ye item nahi mila. */cart* dekho.");
+      session.items.splice(idx - 1, 1); await save(session);
+      return showCart(session, user, send);
+    }
+    case "clear_cart":
+      session.items = []; session.step = "menu"; await save(session);
+      return send("🛒 Cart khaali kar diya. */catalogue* se dobara shuru karo.");
+    case "checkout":
+      return startCheckout(session, user, send);
+    case "my_orders":
+      return myOrders(user, send);
+    case "track": {
+      const oi = parseInt(params.order_index, 10);
+      if (oi >= 1 && user && user.role === "buyer") {
+        const orders = await Order.find({ buyer: user._id }).sort({ createdAt: -1 }).limit(5);
+        if (orders[oi - 1]) return trackOrder(session, user, String(orders[oi - 1]._id), send);
+      }
+      if (params.order_id) return trackOrder(session, user, String(params.order_id), send);
+      return trackOrder(session, user, "", send);
+    }
+    case "invoice":
+      return latestInvoice(user, send);
+    case "cancel":
+      return cancelFlow(session, user, send);
+    case "offers":
+      return send(head("🎉 *Bulk Discount Offers*\n\n• 50+ packs par *5% OFF*\n• 100+ packs par *10% OFF*\n\nDiscount total packs par lagta hai, saari products mila kar, cart mein khud lag jata hai."));
+    case "payment":
+      return send(head("💳 *Payment Methods*\n\n• Cash on Delivery (COD)\n• JazzCash\n• Easypaisa\n• Bank Transfer\n\nInvoice order confirm hone par banta hai, 30 din ki due date ke sath. */invoice* se latest invoice dekho."));
+    case "support":
+      return send(head(`🙋 *Support*\n\nInsaan se baat karne ke liye website par chat kholo: ${SITE}\nYa yahin apna sawal likh do, team jawab degi.\nMon–Sat, 9 AM – 6 PM • Lahore`));
+    default:
+      await say();
+      return send("*/menu* likho saare options ke liye.");
+  }
+}
+
+// One natural-language turn through the model. `send` collects or
+// delivers replies; returns the model's decision (for logging/tests).
+async function handleAgentMessage(session, user, text, send, opts) {
+  const replies = [];
+  const collect = async (t) => { replies.push(String(t)); await send(t); };
+  if (await handleGuidedStep(session, user, text, collect)) {
+    session.history = [
+      ...(session.history || []),
+      { role: "user", text: String(text).slice(0, 300) },
+      { role: "assistant", text: replies.join(" ").slice(0, 300) },
+    ].slice(-12);
+    await save(session);
+    return { action: "guided_step", params: {}, reply: "" };
+  }
+  let decision = null;
+  let interim = null;
+  if (opts && opts.interim) {
+    interim = setTimeout(() => {
+      send("Ek minute, check kar raha hun… ⏳").catch(() => {});
+    }, 8000);
+  }
+  try {
+    decision = await Promise.race([
+      decideAction(session, user, text),
+      new Promise((r) => setTimeout(() => r(null), 45000)),
+    ]);
+  } catch (e) {
+    decision = null;
+  } finally {
+    if (interim) clearTimeout(interim);
+  }
+  if (!decision) {
+    await collect("Maazrat, abhi jawab nahi de pa raha 🙏\n*/menu* likho options ke liye, */cmd* commands ke liye.");
+  } else {
+    await executeAction(session, user, decision, collect);
+  }
+  session.history = [
+    ...(session.history || []),
+    { role: "user", text: String(text).slice(0, 300) },
+    { role: "assistant", text: replies.join(" ").slice(0, 300) },
+  ].slice(-12);
+  await save(session);
+  return decision;
+}
+
+// Guided multi-step flows (checkout address/payment/confirm,
+// quantity, track/cancel picks). Shared by WhatsApp + web chat.
+// Final order placement happens ONLY here, after explicit YES.
+// Returns true when the message was consumed by a guided step.
+async function handleGuidedStep(session, user, text, send) {
+  const lower = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const word = lower.replace(/^\//, "").split(" ")[0];
+  const globalCmds = ["menu", "cmd", "help", "commands", "catalogue", "catalog", "cart", "orders", "support"];
+  if (globalCmds.includes(word)) return false;
+  if (!user) return false;
+  if ((session.step === "checkout_address" || session.step === "checkout_payment") &&
+      /^(no|n|nahi|cancel|rok do|band karo)$/i.test(text)) {
+    session.step = "menu"; session.stepData = {}; await save(session);
+    await send("Order rok diya, cart waisa hi hai. */cart* dekho ya */menu*.");
+    return true;
+  }
+  if (session.step === "checkout_address") {
+    if (/^(yes|y|han|haan|theek|ok)$/i.test(text) && !user.address) {
+      await send("Profile mein address nahi hai. Delivery address likh do:");
+      return true;
+    }
+    session.stepData.address = /^(yes|y|han|haan|theek|ok)$/i.test(text) ? user.address : text;
+    await save(session);
+    await checkoutPayment(session, send);
+    return true;
+  }
+  if (session.step === "checkout_payment") {
+    const map = { "1": "cod", cod: "cod", cash: "cod", "2": "jazzcash", jazzcash: "jazzcash", "3": "easypaisa", easypaisa: "easypaisa", "4": "bank-transfer", bank: "bank-transfer" };
+    const method = map[lower] || map[word];
+    if (!method) {
+      await send("Number bhejo: 1 COD, 2 JazzCash, 3 Easypaisa, 4 Bank Transfer");
+      return true;
+    }
+    session.stepData.paymentMethod = method; await save(session);
+    await checkoutConfirm(session, user, send);
+    return true;
+  }
+  if (session.step === "checkout_confirm") {
+    if (/^(yes|y|han|haan|confirm|ok)$/i.test(text)) {
+      await placeOrder(session, user, send);
+      return true;
+    }
+    if (/^(no|n|nahi|cancel)$/i.test(text)) {
+      session.step = "menu"; session.stepData = {}; await save(session);
+      await send("Order rok diya, cart waisa hi hai. */cart* dekho ya */menu*.");
+      return true;
+    }
+    await send("*YES* likho order book karne ke liye, *NO* rokne ke liye.");
+    return true;
+  }
+  if (session.step === "catalogue" && /^\d+$/.test(lower)) {
+    await productDetail(session, user, parseInt(lower, 10), send);
+    return true;
+  }
+  if (session.step === "await_qty") {
+    if (/^(no|n|nahi|cancel|rok do)$/i.test(text)) {
+      session.step = "menu"; session.stepData = {}; await save(session);
+      await send("Theek hai, cart mein nahi dala. */menu*");
+      return true;
+    }
+    // Quantity follow-up for the product just shown ("2 packs dal
+    // do"), unless the user named a different product.
+    const qm = lower.match(/(\d+)\s*(packs?|pack)?/);
+    if (qm && !/[a-z]{4,}/.test(lower.replace(/packs?|dal|do|karo|please|bhai|yar/g, ""))) {
+      await addToCart(session, user, session.stepData.productIdx, parseInt(qm[1], 10), send);
+      return true;
+    }
+  }
+  if (session.step === "track_pick" && /^\d+$/.test(lower)) {
+    const id = (session.stepData.orderIds || [])[parseInt(lower, 10) - 1];
+    session.step = "menu"; await save(session);
+    if (!id) { await send("Ghalat number. */track* dobara likho."); return true; }
+    await trackOrder(session, user, id, send);
+    return true;
+  }
+  if (session.step === "cancel_pick" && /^\d+$/.test(lower)) {
+    const id = (session.stepData.orderIds || [])[parseInt(lower, 10) - 1];
+    if (!id) { await send("Ghalat number. */cancel* dobara likho."); return true; }
+    session.step = "cancel_confirm"; session.stepData = { orderId: id }; await save(session);
+    await send(`Order *${id}* cancel kar dun?\n*YES* likho cancel karne ke liye, *NO* rehne do.`);
+    return true;
+  }
+  if (session.step === "cancel_confirm") {
+    if (/^(yes|y|han|haan)$/i.test(text)) {
+      const o = await Order.findOneAndUpdate(
+        { _id: session.stepData.orderId, buyer: user._id, status: "pending" },
+        { status: "cancelled" }, { new: true });
+      session.step = "menu"; session.stepData = {}; await save(session);
+      await send(o ? `❌ Order *${o._id}* cancel ho gaya.` : "Ye order ab pending nahi raha, cancel nahi ho saka.");
+      return true;
+    }
+    session.step = "menu"; session.stepData = {}; await save(session);
+    await send("Theek hai, order cancel nahi kiya. */menu*");
+    return true;
+  }
+  return false;
+}
+
 async function handleMessage(rawPhone, rawText, send) {
   const phone = normalizePhone(rawPhone);
   const text = String(rawText || "").trim();
@@ -356,57 +764,25 @@ async function handleMessage(rawPhone, rawText, send) {
   const [word, ...rest] = cmd.split(" ");
   const arg = rest.join(" ");
 
-  // Guided steps first (but global commands always escape).
-  const globalCmds = ["menu", "cmd", "help", "commands", "catalogue", "catalog", "cart", "orders", "support"];
-  if (!globalCmds.includes(word)) {
-    if (session.step === "checkout_address") {
-      if (/^(yes|y|han|haan|theek|ok)$/i.test(text) && !user.address)
-        return send("Profile mein address nahi hai. Delivery address likh do:");
-      session.stepData.address = /^(yes|y|han|haan|theek|ok)$/i.test(text) ? user.address : text;
-      await save(session);
-      return checkoutPayment(session, send);
-    }
-    if (session.step === "checkout_payment") {
-      const map = { "1": "cod", cod: "cod", cash: "cod", "2": "jazzcash", jazzcash: "jazzcash", "3": "easypaisa", easypaisa: "easypaisa", "4": "bank-transfer", bank: "bank-transfer" };
-      const method = map[lower] || map[word];
-      if (!method) return send("Number bhejo: 1 COD, 2 JazzCash, 3 Easypaisa, 4 Bank Transfer");
-      session.stepData.paymentMethod = method; await save(session);
-      return checkoutConfirm(session, user, send);
-    }
-    if (session.step === "checkout_confirm") {
-      if (/^(yes|y|han|haan|confirm|ok)$/i.test(text)) return placeOrder(session, user, send);
-      if (/^(no|n|nahi|cancel)$/i.test(text)) {
-        session.step = "menu"; session.stepData = {}; await save(session);
-        return send("Order rok diya, cart waisa hi hai. */cart* dekho ya */menu*.");
-      }
-      return send("*YES* likho order book karne ke liye, *NO* rokne ke liye.");
-    }
-    if (session.step === "await_qty" && /^\d+$/.test(lower)) {
-      return addToCart(session, user, session.stepData.productIdx, parseInt(lower, 10), send);
-    }
-    if (session.step === "track_pick" && /^\d+$/.test(lower)) {
-      const id = (session.stepData.orderIds || [])[parseInt(lower, 10) - 1];
-      session.step = "menu"; await save(session);
-      if (!id) return send("Ghalat number. */track* dobara likho.");
-      return trackOrder(session, user, id, send);
-    }
-    if (session.step === "cancel_pick" && /^\d+$/.test(lower)) {
-      const id = (session.stepData.orderIds || [])[parseInt(lower, 10) - 1];
-      if (!id) return send("Ghalat number. */cancel* dobara likho.");
-      session.step = "cancel_confirm"; session.stepData = { orderId: id }; await save(session);
-      return send(`Order *${id}* cancel kar dun?\n*YES* likho cancel karne ke liye, *NO* rehne do.`);
-    }
-    if (session.step === "cancel_confirm") {
-      if (/^(yes|y|han|haan)$/i.test(text)) {
-        const o = await Order.findOneAndUpdate(
-          { _id: session.stepData.orderId, buyer: user._id, status: "pending" },
-          { status: "cancelled" }, { new: true });
-        session.step = "menu"; session.stepData = {}; await save(session);
-        return send(o ? `❌ Order *${o._id}* cancel ho gaya.` : "Ye order ab pending nahi raha, cancel nahi ho saka.");
-      }
-      session.step = "menu"; session.stepData = {}; await save(session);
-      return send("Theek hai, order cancel nahi kiya. */menu*");
-    }
+  if (await handleGuidedStep(session, user, text, send)) return;
+
+  // Natural language (any wording) goes to the local AI model
+  // agent. Slash commands, single-word commands and bare numbers
+  // stay as instant shortcuts below.
+  const exactCmds = ["hi", "hello", "salam", "assalam", "start", "menu", "cmd",
+    "help", "commands", "command", "catalogue", "catalog", "products", "items",
+    "cart", "basket", "add", "remove", "clear", "checkout", "order", "book",
+    "orders", "myorders", "track", "tracking", "status", "invoice", "invoices",
+    "bill", "cancel", "offers", "offer", "discount", "payment", "payments",
+    "pay", "support", "human", "agent"];
+  const argCmds = ["add", "remove", "clear", "track", "tracking", "cancel",
+    "checkout", "book", "invoice", "invoices", "bill", "cart", "basket",
+    "orders", "myorders", "catalogue", "catalog"];
+  if (!lower.startsWith("/") && !/^\d+$/.test(lower) &&
+      !argCmds.includes(word) &&
+      !(exactCmds.includes(word) && !arg)) {
+    await handleAgentMessage(session, user, text, send, { interim: true });
+    return;
   }
 
   // Commands / plain words.
@@ -462,16 +838,8 @@ async function handleMessage(rawPhone, rawText, send) {
     if (menuMap[n]) return handleMessage(phone, "/" + menuMap[n], send);
   }
 
-  // Free-text fallback: existing AI (live catalogue context, price-safe).
-  try {
-    const chatbot = require("./chatbot");
-    const result = await Promise.race([
-      chatbot.answer(text, user),
-      new Promise((r) => setTimeout(() => r(null), 25000)),
-    ]);
-    if (result && result.reply) return send(result.reply + "\n\n— */menu* likho saare options ke liye, */cmd* commands ke liye.");
-  } catch (e) { /* fall through to menu hint */ }
-  return send("Samajh nahi aya 🙏\n*/menu* likho options ke liye, */cmd* saari commands ke liye.");
+  // Anything else (e.g. command word with odd args) -> AI agent.
+  await handleAgentMessage(session, user, text, send, { interim: true });
 }
 
-module.exports = { handleMessage, CMD_TEXT, normalizePhone, menuText };
+module.exports = { handleMessage, handleAgentMessage, handleGuidedStep, decideAction, executeAction, CMD_TEXT, normalizePhone, menuText };

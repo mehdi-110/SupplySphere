@@ -23,6 +23,15 @@ const whatsappCartSchema = new mongoose.Schema(
     // Product ids in the order last shown, so "add 2 x 5" / a bare
     // number resolves to the same product the buyer saw.
     lastCatalogue: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
+    // Last conversation turns for the AI agent's context
+    // ("us ke 10 packs dal do" follow-ups). Capped in code.
+    history: [
+      {
+        role: { type: String, enum: ["user", "assistant"], required: true },
+        text: { type: String, required: true },
+        _id: false,
+      },
+    ],
     lastMessageAt: { type: Date, default: Date.now },
   },
   { timestamps: true }

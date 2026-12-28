@@ -11,13 +11,17 @@
 import { useEffect, useState } from "react";
 import { Bot, Headphones, MessageCircle, Send, X } from "lucide-react";
 import api, { apiErrorMessage } from "../api/client";
+import { useCart } from "../context/CartContext";
 
 export default function ChatWidget() {
+  const { items: cartItems, replaceCart } = useCart();
+  const [agentState, setAgentState] = useState(null);
+  const [history, setHistory] = useState([]);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       from: "bot",
-      text: "Hi! I am the SupplySphere assistant. Ask me about an order, price, stock or delivery.",
+      text: "Assalam-o-Alaikum! Main SupplySphere AI assistant hun. Catalogue, cart, order book/track, invoice — jo chahiye Roman Urdu ya English mein likh dein.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -74,17 +78,29 @@ export default function ChatWidget() {
     }
   }
 
-  async function sendMessage(event) {
-    event.preventDefault();
-    const text = input.trim();
+  async function sendText(text) {
     if (!text || busy) return;
-    setInput("");
     setError("");
     setMessages((prev) => [...prev, { from: "user", text }]);
     setBusy(true);
     try {
-      const res = await api.post("/ai/chat", { message: text }, { timeout: 60000 });
+      const res = await api.post(
+        "/ai/chat",
+        {
+          message: text,
+          cart: cartItems.map((l) => ({
+            productId: l.product._id,
+            qtyPacks: l.qtyPacks,
+          })),
+          state: agentState,
+          history,
+        },
+        { timeout: 90000 }
+      );
       setMessages((prev) => [...prev, { from: "bot", text: res.data.reply }]);
+      if (Array.isArray(res.data.cart)) replaceCart(res.data.cart);
+      if (res.data.state) setAgentState(res.data.state);
+      if (Array.isArray(res.data.history)) setHistory(res.data.history);
       if (res.data.handover) setHandover(true);
     } catch (err) {
       setError(apiErrorMessage(err, "Chat is not available right now."));
@@ -92,6 +108,36 @@ export default function ChatWidget() {
       setBusy(false);
     }
   }
+
+  function sendMessage(event) {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text) return;
+    setInput("");
+    sendText(text);
+  }
+
+  const quickReplies =
+    agentState && agentState.step === "checkout_confirm"
+      ? [
+          { label: "YES — order book karo", text: "YES" },
+          { label: "NO — rok do", text: "NO" },
+        ]
+      : agentState && agentState.step === "checkout_payment"
+        ? [
+            { label: "COD", text: "1" },
+            { label: "JazzCash", text: "2" },
+            { label: "Easypaisa", text: "3" },
+            { label: "Bank Transfer", text: "4" },
+          ]
+        : agentState && agentState.step === "checkout_address"
+          ? [{ label: "YES — yehi address", text: "YES" }]
+          : agentState && agentState.step === "cancel_confirm"
+            ? [
+                { label: "YES — cancel karo", text: "YES" },
+                { label: "NO — rehne do", text: "NO" },
+              ]
+            : [];
 
   return (
     <div className="chat-widget">
@@ -130,11 +176,25 @@ export default function ChatWidget() {
               </button>
             </p>
           )}
+          {quickReplies.length > 0 && !busy && (
+            <div className="chat-quick-replies">
+              {quickReplies.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  className="button"
+                  onClick={() => sendText(q.text)}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          )}
           <form className="chat-form" onSubmit={sendMessage}>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about an order, price or stock..."
+              placeholder="Likhein: mera order kahan hai, 10 packs copy dal do..."
               maxLength={1000}
             />
             <button className="button" type="submit" disabled={busy || !input.trim()}>
