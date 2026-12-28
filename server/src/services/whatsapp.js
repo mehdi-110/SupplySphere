@@ -145,9 +145,18 @@ async function init() {
       try {
         if (!msg || msg.fromMe) return;
         const from = String(msg.from || "");
-        if (!from.endsWith("@c.us")) return; // groups (@g.us), status, channels
+        // Direct chats arrive as @c.us, or @lid on newer WhatsApp
+        // (privacy IDs). Groups (@g.us), status and channels ignored.
+        if (!from.endsWith("@c.us") && !from.endsWith("@lid")) return;
         if (msg.type && msg.type !== "chat") return;
-        const phone = from.replace("@c.us", "");
+        let phone = from.replace(/@(c\.us|lid)$/, "");
+        if (from.endsWith("@lid")) {
+          try {
+            const contact = await msg.getContact();
+            if (contact && contact.number) phone = String(contact.number);
+          } catch (e) { /* fall back to lid id */ }
+        }
+        console.log("WhatsApp inbound from", phone.slice(0, 4) + "***" + phone.slice(-2), ":", String(msg.body || "").slice(0, 40));
         const send = async (text) => { await client.sendMessage(from, text); };
         await require("./whatsappBot").handleMessage(phone, msg.body, send);
       } catch (err) {
