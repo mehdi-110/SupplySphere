@@ -399,20 +399,59 @@ const AGENT_ACTIONS = [
   "track", "invoice", "cancel", "offers", "payment", "support", "menu",
 ];
 
+// Small models sometimes wrap JSON in code fences, add trailing
+// text/commas, use single quotes, or invent an action name like
+// "greeting". Repair what we can; a plain-text answer becomes a
+// reply instead of a failure. Understanding stays with the model —
+// this only fixes formatting.
+const ACTION_ALIASES = {
+  greeting: "reply", greet: "reply", small_talk: "reply", smalltalk: "reply",
+  chat: "reply", answer: "reply", respond: "reply", none: "reply",
+  catalogue: "show_catalogue", catalog: "show_catalogue", products: "show_catalogue",
+  cart: "view_cart", orders: "my_orders", order_status: "track",
+  bill: "invoice", help: "menu",
+};
+
 function parseAgentJson(raw) {
-  if (!raw) return null;
-  const start = raw.indexOf("{");
-  const end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try {
-    const obj = JSON.parse(raw.slice(start, end + 1));
-    if (!obj || !AGENT_ACTIONS.includes(obj.action)) return null;
-    obj.params = obj.params && typeof obj.params === "object" ? obj.params : {};
-    obj.reply = typeof obj.reply === "string" ? obj.reply.slice(0, 500) : "";
-    return obj;
-  } catch (e) {
-    return null;
+  if (!raw || typeof raw !== "string") return null;
+  const text = raw.replace(/```(?:json)?/gi, "").trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    let slice = text.slice(start, end + 1);
+    const attempts = [
+      slice,
+      slice.replace(/,\s*([}\]])/g, "$1"),
+      slice.replace(/'/g, '"').replace(/,\s*([}\]])/g, "$1"),
+      slice.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g, '$1"$2":')
+        .replace(/,\s*([}\]])/g, "$1"),
+    ];
+    for (const a of attempts) {
+      try {
+        const obj = JSON.parse(a);
+        if (!obj || typeof obj !== "object") continue;
+        let action = String(obj.action || "").trim().toLowerCase();
+        if (ACTION_ALIASES[action]) action = ACTION_ALIASES[action];
+        const reply = typeof obj.reply === "string" ? obj.reply.trim().slice(0, 500) : "";
+        if (!AGENT_ACTIONS.includes(action)) {
+          // Unknown action but usable reply text: just say it.
+          if (reply) return { action: "reply", params: {}, reply };
+          continue;
+        }
+        return {
+          action,
+          params: obj.params && typeof obj.params === "object" ? obj.params : {},
+          reply,
+        };
+      } catch (e) { /* try next repair */ }
+    }
   }
+  // Plain text, no JSON: the model answered in words — use it as
+  // the reply (sanitized) rather than failing the turn.
+  const plain = text.replace(/[{}\[\]]/g, "").trim().slice(0, 500);
+  if (plain && !/^(null|undefined)$/i.test(plain))
+    return { action: "reply", params: {}, reply: plain, _plainText: true };
+  return null;
 }
 
 async function agentContext(session, user) {
@@ -480,6 +519,9 @@ function agentPrompt(ctx) {
     'User: yar 10 packs exercise book ke dal do cart mein -> {"action":"add_to_cart","params":{"product_name":"Exercise Book","qty_packs":10},"reply":"Dal deta hun:"}',
     'User: mera bill kitna hai -> {"action":"invoice","params":{},"reply":"Aap ka latest invoice:"}',
     'User: assalamualaikum -> {"action":"reply","params":{},"reply":"Waalaikum assalam! Main SupplySphere assistant hun, catalogue, order ya cart, jo chahiye bata dein."}',
+    'User: kesy ho -> {"action":"reply","params":{},"reply":"Alhamdulillah, main theek hun! Aap sunayein, catalogue dekhna hai, order karna hai ya apna order track karna hai? */menu* se options bhi mil jayenge."}',
+    'User: shukriya -> {"action":"reply","params":{},"reply":"Bohat shukriya! Kuch aur chahiye ho to bata dein, main hazir hun."}',
+    "Greeting, haal chaal, shukriya ya aam gupshup ho to hamesha action reply rakho aur reply field mein dostana jawab lazmi likho, khaali mat choro.",
     "",
     "User: " + ctx.who,
     "Catalogue:\n" + ctx.catalogue,
@@ -496,13 +538,36 @@ async function decideAction(session, user, text) {
   const ollama = require("./ollama");
   const ctx = await agentContext(session, user);
   const system = agentPrompt(ctx);
-  let raw = await ollama.generate(system, text, { json: true, numPredict: 220, temperature: 0.2 });
+  let raw = await ollama.generate(system, text,
+    { json: true, numPredict: 300, temperature: 0.2, timeoutMs: 40000 });
   let decision = parseAgentJson(raw);
-  if (!decision) {
+  if (!decision || (decision.action === "reply" && !decision.reply)) {
+    console.error("Agent decision weak, retrying. Raw:",
+      String(raw || "(null)").slice(0, 300));
     raw = await ollama.generate(
-      system + "\nPichla jawab ghalat tha. Sirf sahi JSON do, koi aur text nahi.",
-      text, { json: true, numPredict: 220, temperature: 0.1 });
-    decision = parseAgentJson(raw);
+      system + "\nPichla jawab ghalat ya khaali tha. Sirf sahi JSON do, reply field mein jawab lazmi likho, koi aur text nahi.",
+      text, { json: true, numPredict: 300, temperature: 0.1, timeoutMs: 40000 });
+    const retry = parseAgentJson(raw);
+    if (retry && (retry.action !== "reply" || retry.reply)) decision = retry;
+    if (!decision || (decision.action === "reply" && !decision.reply)) {
+      // The 1B model often returns {"action":"reply","params":{}}
+      // with no reply text in JSON mode. Ask it in plain words —
+      // still the model answering, just without the JSON wrapper.
+      const plain = await ollama.generate(
+        "Tum SupplySphere ke dostana AI assistant ho, wholesale stationery portal Lahore.\n" +
+        "User ki baat ka seedha jawab do, Roman Urdu mein, zyada se zyada 2 line.\n" +
+        "Misalein:\n" +
+        "User: kesy ho\nAssistant: Alhamdulillah main theek hun! Aap sunayein, catalogue dekhna hai ya order track karna hai?\n" +
+        "User: shukriya\nAssistant: Bohat shukriya! Kuch aur chahiye ho to bata dein, main hazir hun.\n" +
+        "User: salam\nAssistant: Waalaikum assalam! Main SupplySphere assistant hun, bataein kya madad karun?\n" +
+        "Price ya stock khud se mat banao. Sirf jawab likho, JSON nahi, list nahi.",
+        text, { numPredict: 100, temperature: 0.3, timeoutMs: 40000 });
+      if (plain && plain.trim())
+        decision = { action: "reply", params: {}, reply: plain.trim().slice(0, 500) };
+      else
+        console.error("Agent decision failed after retry. Raw:",
+          String(raw || "(null)").slice(0, 300));
+    }
   }
   if (decision) decision._products = ctx.products;
   return decision;
@@ -628,7 +693,7 @@ async function handleAgentMessage(session, user, text, send, opts) {
   try {
     decision = await Promise.race([
       decideAction(session, user, text),
-      new Promise((r) => setTimeout(() => r(null), 45000)),
+      new Promise((r) => setTimeout(() => r(null), 90000)),
     ]);
   } catch (e) {
     decision = null;
@@ -636,7 +701,7 @@ async function handleAgentMessage(session, user, text, send, opts) {
     if (interim) clearTimeout(interim);
   }
   if (!decision) {
-    await collect("Maazrat, abhi jawab nahi de pa raha 🙏\n*/menu* likho options ke liye, */cmd* commands ke liye.");
+    await collect("Ji, main hazir hun! 🙏 Thora sa masla ho gaya, dobara likh dein ya */menu* se option chun lein, */cmd* par saari commands hain.");
   } else {
     await executeAction(session, user, decision, collect);
   }

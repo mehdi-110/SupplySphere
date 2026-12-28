@@ -81,7 +81,7 @@ async function generate(system, prompt, opts) {
           { role: "user", content: prompt },
         ],
       }),
-    });
+    }, o.timeoutMs || TIMEOUT_MS);
     if (!res.ok) {
       return null;
     }
